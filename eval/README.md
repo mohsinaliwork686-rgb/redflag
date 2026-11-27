@@ -100,3 +100,9 @@ rule fixed in the plan before any scoring: a missed high-effort ticket costs 3, 
 escalation costs 1, and the line is the middle of the widest run of lowest-cost values. Reported
 with it: how many of the 27 high-effort tickets are caught and missed, and how many alerts per 100
 tickets that means. The results will be added below, with the date they were measured.
+
+## Where the files come from
+
+`tickets.jsonl` and `labels.jsonl` are generated from the hand-written timelines in `source/`,
+one file per topic: `cd eval/source && python3 build.py ..` rebuilds both. Edit the timelines,
+not the JSON.
