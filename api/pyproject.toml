@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "redflag"
+version = "0.1.0"
+description = "Spot the support tickets that are about to go wrong, from their history, before the customer gives up."
+
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Mohsin Ali" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.13"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["redflag"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+src = ["redflag", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["redflag"]
+
+[tool.mypy]
+strict = true
+packages = ["redflag"]
