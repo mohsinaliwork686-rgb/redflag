@@ -135,6 +135,16 @@ def build_services(settings: Settings) -> Services:
     return Services(pipeline, settings.zendesk_webhook_secret, zendesk)
 
 
+def log_to_stderr() -> None:
+    """Show redflag's own log lines beside uvicorn's, which only sets up its own loggers."""
+    package = logging.getLogger("redflag")
+    if not package.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(levelname)s:     %(name)s: %(message)s"))
+        package.addHandler(handler)
+        package.setLevel(logging.INFO)
+
+
 def _error(status: int, message: str) -> JSONResponse:
     return JSONResponse({"error": message}, status_code=status)
 
@@ -145,6 +155,7 @@ def create_app(services: Services | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if services is None:
+            log_to_stderr()
             app.state.services = build_services(Settings.from_env())
             parts: Services = app.state.services
             logger.info(
