@@ -12,8 +12,10 @@ license = "MIT"
 authors = [{ name = "Mohsin Ali" }]
 dependencies = [
   "anthropic>=2.14",
+  "fastapi>=0.165",
   "httpx>=0.28",
   "pydantic>=2.9",
+  "uvicorn[standard]>=0.54",
 ]
 
 [project.optional-dependencies]

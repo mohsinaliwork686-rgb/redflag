@@ -70,6 +70,10 @@ class FakeZendesk:
                     "description": "Safe Update prevented the update",
                 }
                 return httpx.Response(self.update_status, json=error)
+            # As Zendesk would: the ticket now carries the tags it was sent.
+            sent = json.loads(request.content)["ticket"]
+            self.responses["ticket"] = copy.deepcopy(self.responses["ticket"])
+            self.responses["ticket"]["ticket"]["tags"] = sent["tags"]
             return httpx.Response(200, json=self.responses["updated"])
         return httpx.Response(404, json={"error": "RecordNotFound", "description": "Not found"})
 
