@@ -10,7 +10,10 @@ description = "Spot the support tickets that are about to go wrong, from their h
 requires-python = ">=3.12"
 license = "MIT"
 authors = [{ name = "Mohsin Ali" }]
-dependencies = []
+dependencies = [
+  "anthropic>=2.14",
+  "pydantic>=2.9",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.13"]
