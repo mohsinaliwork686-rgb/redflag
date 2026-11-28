@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from redflag.cli import main
+from redflag.log import DecisionLog
 
 QUESTION = {
     "id": 4101,
@@ -90,3 +91,86 @@ def test_a_bad_file_is_reported_not_raised(
 def test_a_missing_file_is_reported(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["score", str(tmp_path / "nope.jsonl")]) == 2
     assert "redflag:" in capsys.readouterr().err
+
+
+def write(tmp_path: Path, *records: dict[str, object]) -> Path:
+    path = tmp_path / "tickets.jsonl"
+    path.write_text("".join(json.dumps(record) + "\n" for record in records))
+    return path
+
+
+def test_run_prints_each_decision_and_what_was_done(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = write(tmp_path, QUESTION, EMPTY)
+
+    assert main(["run", str(path), "--shadow"]) == 0
+
+    header, question, empty, summary = capsys.readouterr().out.splitlines()
+    assert header.split() == ["ticket", "decision", "effort", "topic", "urgency", "route", "reason"]
+    assert question.split()[:6] == ["4101", "below", "1", "-", "-", "-"]
+    assert question.endswith("no effort signals")
+    assert empty.split()[:3] == ["4102", "human", "-"]
+    assert empty.endswith("needs a human: no messages from the customer in the history")
+    assert summary == (
+        "2 tickets, scored by facts-only, shadow mode, line 4: 0 escalate, 1 below the line, "
+        "1 need a human. Nothing was posted."
+    )
+
+
+def test_run_on_the_demo_file_needs_no_key_and_no_labels(
+    eval_dir: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Copied alone, so a labels.jsonl next to it can't be what makes it work.
+    path = tmp_path / "tickets.jsonl"
+    shutil.copy(eval_dir / "tickets.jsonl", path)
+
+    assert main(["run", str(path), "--shadow"]) == 0
+
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 102
+    assert lines[-1].startswith("100 tickets, scored by facts-only, shadow mode, line 4: ")
+    assert lines[-1].endswith(", 2 need a human. Nothing was posted.")
+
+
+def test_run_logs_to_a_file_and_a_second_run_reads_the_log(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = write(tmp_path, QUESTION, EMPTY)
+    database = tmp_path / "redflag.db"
+
+    main(["run", str(path), "--shadow", "--db", str(database)])
+    first = capsys.readouterr().out.splitlines()
+    main(["run", str(path), "--shadow", "--db", str(database)])
+    second = capsys.readouterr().out.splitlines()
+
+    assert second[:-1] == first[:-1]
+    assert second[-1].endswith(" 2 were decided already and are shown from the log.")
+    with DecisionLog(database) as log:
+        assert {d.ticket_id for d in log.decisions()} == {"4101", "4102"}
+        assert {d.mode for d in log.decisions()} == {"shadow"}
+
+
+def test_shadow_on_the_command_line_wins_over_live_in_the_environment(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("REDFLAG_SHADOW", "false")
+    # A closed local port: if anything tried to post, it would fail, not reach Slack.
+    monkeypatch.setenv("REDFLAG_SLACK_WEBHOOK_URL", "https://127.0.0.1:9/hook")
+    monkeypatch.setenv("REDFLAG_LINE", "1")
+    path = write(tmp_path, QUESTION)
+
+    assert main(["run", str(path), "--shadow"]) == 0
+
+    out = capsys.readouterr().out
+    assert "shadow mode, line 1: 1 escalate" in out
+    assert out.rstrip().endswith("Nothing was posted.")
+
+
+def test_run_reports_a_setting_it_cant_use(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("REDFLAG_LINE", "9")
+
+    assert main(["run", str(write(tmp_path, QUESTION))]) == 2
+    assert capsys.readouterr().err.startswith("redflag: REDFLAG_LINE:")
