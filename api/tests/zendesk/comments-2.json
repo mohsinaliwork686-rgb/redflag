@@ -1,0 +1,79 @@
+{
+  "_fixture": "Hand-written in the documented shape of List Comments, GET /api/v2/tickets/{ticket_id}/comments, last page of cursor pagination; not recorded from a real account.",
+  "comments": [
+    {
+      "id": 1008,
+      "type": "VoiceComment",
+      "author_id": 9001,
+      "body": "Inbound call from +44 7700 900123\nCall duration: 4 minutes",
+      "html_body": "<p>Inbound call from +44 7700 900123</p>",
+      "public": false,
+      "audit_id": 2008,
+      "attachments": [],
+      "data": {
+        "from": "+447700900123",
+        "to": "+441632960000",
+        "recording_url": "https://quillbrook.zendesk.com/v2/recordings/CA0001/1008",
+        "call_duration": 240,
+        "transcription_text": "It's gone two and nobody has called me back. I need those bikes tonight or the riders can't work tomorrow."
+      },
+      "formatted_from": "+44 7700 900123",
+      "formatted_to": "+44 1632 960000",
+      "transcription_visible": true,
+      "via": {
+        "channel": "voice",
+        "source": {"from": {"phone": "+447700900123"}, "to": {"phone": "+441632960000"}, "rel": "inbound"}
+      },
+      "metadata": {"system": {}, "custom": {}},
+      "created_at": "2026-11-26T14:05:00Z"
+    },
+    {
+      "id": 1009,
+      "type": "Comment",
+      "author_id": 702,
+      "body": "Spoke to Priya on the phone: the depot will deliver all three by 6pm today.",
+      "plain_body": "Spoke to Priya on the phone: the depot will deliver all three by 6pm today.",
+      "public": true,
+      "audit_id": 2009,
+      "attachments": [],
+      "via": {"channel": "web", "source": {"from": {}, "to": {}, "rel": null}},
+      "metadata": {"system": {}, "custom": {}},
+      "created_at": "2026-11-26T14:15:00Z"
+    },
+    {
+      "id": 1011,
+      "type": "Comment",
+      "author_id": 9001,
+      "body": "Still nothing at 7pm. As I said, the riders start at 7am. Please call me.",
+      "plain_body": "Still nothing at 7pm. As I said, the riders start at 7am. Please call me.",
+      "public": true,
+      "audit_id": 2011,
+      "attachments": [],
+      "via": {
+        "channel": "email",
+        "source": {
+          "from": {"address": "priya@cargo-riders.example", "name": "Priya Shah"},
+          "to": {"address": "help@quillbrook.example", "name": "Quillbrook Cycles"},
+          "rel": null
+        }
+      },
+      "metadata": {"system": {}, "custom": {}},
+      "created_at": "2026-11-26T19:00:00Z"
+    },
+    {
+      "id": 1013,
+      "type": "Comment",
+      "author_id": 800,
+      "body": "[redflag] Effort 5 of 5: escalated to the delivery Slack channel.\nWhy: reopened once",
+      "plain_body": "[redflag] Effort 5 of 5: escalated to the delivery Slack channel.\nWhy: reopened once",
+      "public": false,
+      "audit_id": 2013,
+      "attachments": [],
+      "via": {"channel": "api", "source": {"from": {}, "to": {}, "rel": null}},
+      "metadata": {"system": {}, "custom": {}},
+      "created_at": "2026-11-26T19:02:00Z"
+    }
+  ],
+  "meta": {"has_more": false, "after_cursor": "xyz1013", "before_cursor": "abc1008"},
+  "links": {"next": null, "prev": "https://quillbrook.zendesk.com/api/v2/tickets/5158/comments.json?page%5Bbefore%5D=abc1008&page%5Bsize%5D=100"}
+}

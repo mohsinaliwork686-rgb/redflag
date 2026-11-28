@@ -1,0 +1,8 @@
+{
+  "_fixture": "Hand-written in the documented shape of Show Many Users, GET /api/v2/users/show_many?ids=...; not recorded from a real account.",
+  "users": [
+    {"id": 702, "name": "Jess Okoro", "role": "agent", "email": "jess@quillbrook.example", "active": true},
+    {"id": 800, "name": "redflag", "role": "agent", "email": "redflag@quillbrook.example", "active": true},
+    {"id": 9001, "name": "Priya Shah", "role": "end-user", "email": "priya@cargo-riders.example", "phone": "+447700900123", "active": true}
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "_fixture": "Hand-written in the documented shape of List Audits for a Ticket, GET /api/v2/tickets/{ticket_id}/audits, with Create, Change, Comment, VoiceComment and Notification events; not recorded from a real account.",
+  "audits": [
+    {
+      "id": 2001,
+      "ticket_id": 5158,
+      "created_at": "2026-11-26T08:10:00Z",
+      "author_id": 9001,
+      "via": {"channel": "email", "source": {"from": {}, "to": {}, "rel": null}},
+      "metadata": {"system": {}, "custom": {}},
+      "events": [
+        {"id": 1001, "type": "Comment", "author_id": 9001, "body": "Our three Quill Cargo bikes (QC-31907) were due yesterday.", "public": true, "attachments": []},
+        {"id": 3001, "type": "Create", "field_name": "status", "value": "new"},
+        {"id": 3002, "type": "Create", "field_name": "subject", "value": "Three cargo bikes a day late"},
+        {"id": 3003, "type": "Create", "field_name": "assignee_id", "value": null},
+        {"id": 3004, "type": "Create", "field_name": "group_id", "value": null},
+        {"id": 3005, "type": "Create", "field_name": "tags", "value": ["business", "cargo"]},
+        {"id": 3006, "type": "Notification", "subject": "We've got your request", "body": "...", "recipients": [9001]}
+      ]
+    },
+    {
+      "id": 2003,
+      "ticket_id": 5158,
+      "created_at": "2026-11-26T09:00:00Z",
+      "author_id": 702,
+      "via": {"channel": "web", "source": {"from": {}, "to": {}, "rel": null}},
+      "metadata": {"system": {}, "custom": {}},
+      "events": [
+        {"id": 3007, "type": "Change", "field_name": "group_id", "value": "360001", "previous_value": null},
+        {"id": 3008, "type": "Change", "field_name": "assignee_id", "value": "702", "previous_value": null},
+        {"id": 3009, "type": "Change", "field_name": "status", "value": "open", "previous_value": "new"}
+      ]
+    },
+    {
+      "id": 2005,
+      "ticket_id": 5158,
+      "created_at": "2026-11-26T09:05:00Z",
+      "author_id": 702,
+      "via": {"channel": "web", "source": {"from": {}, "to": {}, "rel": null}},
+      "metadata": {"system": {}, "custom": {}},
+      "events": [
+        {"id": 1004, "type": "Comment", "author_id": 702, "body": "Hi Priya, I've asked the courier and will update you by 2pm. Jess", "public": true, "attachments": []},
+        {"id": 3010, "type": "Change", "field_name": "status", "value": "pending", "previous_value": "open"}
+      ]
+    },
+    {
+      "id": 2007,
+      "ticket_id": 5158,
+      "created_at": "2026-11-26T09:20:00Z",
+      "author_id": 702,
+      "via": {"channel": "web", "source": {"from": {}, "to": {}, "rel": null}},
+      "metadata": {"system": {}, "custom": {}},
+      "events": [
+        {"id": 1006, "type": "Comment", "author_id": 702, "body": "Courier says the pallet is still at the depot.", "public": false, "attachments": []}
+      ]
+    },
+    {
+      "id": 2008,
+      "ticket_id": 5158,
+      "created_at": "2026-11-26T14:05:00Z",
+      "author_id": 9001,
+      "via": {"channel": "voice", "source": {"from": {}, "to": {}, "rel": "inbound"}},
+      "metadata": {"system": {}, "custom": {}},
+      "events": [
+        {"id": 1008, "type": "VoiceComment", "author_id": 9001, "body": "Inbound call from +44 7700 900123", "public": false, "attachments": []},
+        {"id": 3011, "type": "Change", "field_name": "status", "value": "open", "previous_value": "pending"}
+      ]
+    },
+    {
+      "id": 2009,
+      "ticket_id": 5158,
+      "created_at": "2026-11-26T14:15:00Z",
+      "author_id": 702,
+      "via": {"channel": "web", "source": {"from": {}, "to": {}, "rel": null}},
+      "metadata": {"system": {}, "custom": {}},
+      "events": [
+        {"id": 1009, "type": "Comment", "author_id": 702, "body": "Spoke to Priya on the phone: the depot will deliver all three by 6pm today.", "public": true, "attachments": []},
+        {"id": 3012, "type": "Change", "field_name": "status", "value": "solved", "previous_value": "open"}
+      ]
+    },
+    {
+      "id": 2011,
+      "ticket_id": 5158,
+      "created_at": "2026-11-26T19:00:00Z",
+      "author_id": 9001,
+      "via": {"channel": "email", "source": {"from": {}, "to": {}, "rel": null}},
+      "metadata": {"system": {}, "custom": {}},
+      "events": [
+        {"id": 1011, "type": "Comment", "author_id": 9001, "body": "Still nothing at 7pm. As I said, the riders start at 7am. Please call me.", "public": true, "attachments": []},
+        {"id": 3013, "type": "Change", "field_name": "status", "value": "open", "previous_value": "solved"}
+      ]
+    },
+    {
+      "id": 2013,
+      "ticket_id": 5158,
+      "created_at": "2026-11-26T19:02:00Z",
+      "author_id": 800,
+      "via": {"channel": "api", "source": {"from": {}, "to": {}, "rel": null}},
+      "metadata": {"system": {}, "custom": {}},
+      "events": [
+        {"id": 1013, "type": "Comment", "author_id": 800, "body": "[redflag] Effort 5 of 5: escalated to the delivery Slack channel.", "public": false, "attachments": []},
+        {"id": 3014, "type": "Change", "field_name": "tags", "value": ["business", "cargo", "redflag_effort_5", "redflag_escalated"], "previous_value": ["business", "cargo"]}
+      ]
+    },
+    {
+      "id": 2014,
+      "ticket_id": 5158,
+      "created_at": "2026-11-26T19:30:00Z",
+      "author_id": 702,
+      "via": {"channel": "web", "source": {"from": {}, "to": {}, "rel": null}},
+      "metadata": {"system": {}, "custom": {}},
+      "events": [
+        {"id": 3015, "type": "Change", "field_name": "group_id", "value": "360002", "previous_value": "360001"},
+        {"id": 3016, "type": "Change", "field_name": "assignee_id", "value": "705", "previous_value": "702"}
+      ]
+    }
+  ],
+  "next_page": null,
+  "previous_page": null,
+  "count": 9
+}

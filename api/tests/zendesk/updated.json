@@ -1,0 +1,17 @@
+{
+  "_fixture": "Hand-written in the documented shape of the Update Ticket answer, PUT /api/v2/tickets/{ticket_id}; not recorded from a real account.",
+  "ticket": {
+    "id": 5158,
+    "subject": "Three cargo bikes a day late",
+    "status": "open",
+    "tags": ["business", "cargo", "redflag_effort_5", "redflag_escalated", "redflag_topic_delivery", "redflag_urgency_high"],
+    "updated_at": "2026-11-26T20:00:05Z"
+  },
+  "audit": {
+    "id": 2015,
+    "ticket_id": 5158,
+    "created_at": "2026-11-26T20:00:05Z",
+    "author_id": 800,
+    "events": []
+  }
+}
