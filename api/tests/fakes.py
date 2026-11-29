@@ -1,11 +1,15 @@
-"""Stand-ins for Zendesk and Slack: httpx MockTransport handlers that answer with the recorded
-responses in ``tests/zendesk/`` and remember every request they were sent.
+"""Stand-ins for Zendesk, Slack and the Anthropic client.
+
+Zendesk and Slack are httpx MockTransport handlers that answer with the recorded responses in
+``tests/zendesk/`` and remember every request they were sent. ``FakeClient`` stands in for the
+Anthropic client that ``ClaudeScorer`` calls.
 """
 
 from __future__ import annotations
 
 import copy
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -93,3 +97,28 @@ class FakeSlack:
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
         return httpx.Response(self.status, text=self.body)
+
+
+class FakeClient:
+    """Records each ``messages.parse`` request; answers with a fixed response, or raises.
+
+    ``respond`` answers each request instead, for a scripted run over many tickets.
+    """
+
+    def __init__(
+        self,
+        response: Any = None,
+        error: Exception | None = None,
+        respond: Callable[[dict[str, Any]], Any] | None = None,
+    ) -> None:
+        self.requests: list[dict[str, Any]] = []
+        outer = self
+
+        class Messages:
+            def parse(self, **request: Any) -> Any:
+                outer.requests.append(request)
+                if error is not None:
+                    raise error
+                return respond(request) if respond is not None else response
+
+        self.messages = Messages()

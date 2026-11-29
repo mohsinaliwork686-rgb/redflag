@@ -13,6 +13,7 @@ import anthropic
 import httpx2
 import pytest
 
+from fakes import FakeClient
 from history import agent, chased, customer, empty, quiet, ticket
 from redflag.facts import extract_facts
 from redflag.model import (
@@ -51,23 +52,6 @@ def parsed(answer: Answer | None = ANSWER, stop_reason: str = "end_turn", **extr
         parsed_output=answer,
         usage=ns(input_tokens=912, output_tokens=143),
     )
-
-
-class FakeClient:
-    """Records each request; answers with a fixed response, or raises."""
-
-    def __init__(self, response: Any = None, error: Exception | None = None) -> None:
-        self.requests: list[dict[str, Any]] = []
-        outer = self
-
-        class Messages:
-            def parse(self, **request: Any) -> Any:
-                outer.requests.append(request)
-                if error is not None:
-                    raise error
-                return response
-
-        self.messages = Messages()
 
 
 def sdk_client(reply: dict[str, Any], seen: list[dict[str, Any]], status: int = 200) -> Any:
