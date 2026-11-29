@@ -168,7 +168,7 @@ and the tokens and cost.
   and the table above shows it rather than hiding it.
 - **Counting can't see urgency.** It missed all four urgent tickets with one or two messages: cargo
   bikes a day late for a delivery business, and £2,400 taken twice from someone who needs it for
-  rent. None of them chased or reopened anything, so every count stayed low. That is the gap the
+  rent. With one or two messages each, every count stayed low, so each scored 1 or 2. That is the gap the
   model scorer is there to close, and why its numbers matter more than the baseline's.
 - **More messages isn't more effort.** The one needless alert is a surprise birthday bike planned
   over five friendly emails. The rule counts customer messages, so a happy, chatty customer looks
