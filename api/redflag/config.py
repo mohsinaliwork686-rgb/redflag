@@ -15,6 +15,10 @@
 - ``REDFLAG_ZENDESK_WEBHOOK_SECRET``: the webhook's signing secret. Unset, every webhook is refused.
 - ``REDFLAG_SLACK_WEBHOOK_URL``: the default route's incoming webhook, and
   ``REDFLAG_SLACK_WEBHOOK_URL_<TOPIC>`` a topic's own, such as ``..._DELIVERY``.
+- ``REDFLAG_REVIEW_TOKEN``: the review page's shared token, at least 16 characters. Unset, the page
+  is off and every review URL is a 404.
+- ``REDFLAG_PUBLIC_URL``: where people reach redflag, such as ``https://redflag.example.com``. With
+  a review token too, each Slack message links to its ticket on the review page.
 
 The Anthropic SDK reads ``ANTHROPIC_API_KEY`` itself. Shadow mode is the default on purpose: going
 live should be a choice, made after a few days of reading what redflag would have done.
@@ -33,6 +37,7 @@ from redflag.model import DEFAULT_EFFORT, TOPICS, Effort
 PREFIX = "REDFLAG_"
 SLACK_PREFIX = "REDFLAG_SLACK_WEBHOOK_URL"
 DEFAULT_DATABASE = "redflag.db"
+MIN_REVIEW_TOKEN = 16
 
 
 class ConfigError(ValueError):
@@ -54,10 +59,19 @@ class Settings:
     zendesk_webhook_secret: str | None = field(default=None, repr=False)
     # Route (a topic, or "default") -> incoming webhook URL. The URLs are secrets.
     slack_webhooks: Mapping[str, str] = field(default_factory=dict, repr=False)
+    review_token: str | None = field(default=None, repr=False)
+    public_url: str | None = None
 
     @property
     def zendesk_configured(self) -> bool:
         return bool(self.zendesk_subdomain and self.zendesk_email and self.zendesk_api_token)
+
+    @property
+    def review_url(self) -> str | None:
+        """The review page's address for links, when the page is on and redflag's URL is known."""
+        if self.review_token and self.public_url:
+            return f"{self.public_url}/review"
+        return None
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
@@ -79,6 +93,8 @@ class Settings:
             zendesk_score_field_id=_field_id(text("ZENDESK_SCORE_FIELD_ID")),
             zendesk_webhook_secret=text("ZENDESK_WEBHOOK_SECRET"),
             slack_webhooks=_slack_webhooks(env),
+            review_token=_review_token(text("REVIEW_TOKEN")),
+            public_url=_public_url(text("PUBLIC_URL")),
         )
 
 
@@ -108,6 +124,23 @@ def _effort(value: str | None) -> Effort:
         choices = ", ".join(get_args(Effort))
         raise ConfigError(f"REDFLAG_EFFORT should be one of {choices}, not {value!r}")
     return cast(Effort, value)
+
+
+def _review_token(value: str | None) -> str | None:
+    if value is not None and len(value) < MIN_REVIEW_TOKEN:
+        raise ConfigError(
+            f"REDFLAG_REVIEW_TOKEN should be at least {MIN_REVIEW_TOKEN} characters; make one with "
+            "python -c 'import secrets; print(secrets.token_urlsafe(24))'"
+        )
+    return value
+
+
+def _public_url(value: str | None) -> str | None:
+    if value is None:
+        return None
+    if not value.startswith(("https://", "http://")):
+        raise ConfigError(f"REDFLAG_PUBLIC_URL should be an http or https URL, not {value!r}")
+    return value.rstrip("/")
 
 
 def _field_id(value: str | None) -> int | None:

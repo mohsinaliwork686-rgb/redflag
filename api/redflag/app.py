@@ -1,4 +1,5 @@
-"""The HTTP API: ``POST /zendesk/webhook`` for Zendesk's webhooks, and ``GET /health``.
+"""The HTTP API: ``POST /zendesk/webhook`` for Zendesk's webhooks, the review page under
+``/review`` (``redflag.review``, off unless ``REDFLAG_REVIEW_TOKEN`` is set), and ``GET /health``.
 
 The webhook, in order:
 
@@ -37,6 +38,8 @@ from redflag.config import Settings
 from redflag.log import DecisionLog
 from redflag.model import get_scorer
 from redflag.pipeline import Incoming, Pipeline
+from redflag.review import Review
+from redflag.review import router as review_router
 from redflag.slack import SlackNotifier
 from redflag.zendesk import Zendesk
 
@@ -96,6 +99,14 @@ class Services:
     pipeline: Pipeline
     webhook_secret: str | None
     zendesk: Source | None
+    # The review page's token; None turns the page off.
+    review_token: str | None = None
+    # For links from the review page to the tickets.
+    zendesk_subdomain: str | None = None
+
+    @property
+    def review(self) -> Review:
+        return Review(self.pipeline.log, self.review_token, self.zendesk_subdomain)
 
     def handle(self, ticket_id: str) -> None:
         """Fetch and decide one ticket. Runs after the webhook has been answered."""
@@ -123,7 +134,11 @@ def build_services(settings: Settings) -> Services:
             settings.zendesk_api_token,
             score_field_id=settings.zendesk_score_field_id,
         )
-    notifier = SlackNotifier(settings.slack_webhooks) if settings.slack_webhooks else None
+    notifier = (
+        SlackNotifier(settings.slack_webhooks, review_url=settings.review_url)
+        if settings.slack_webhooks
+        else None
+    )
     pipeline = Pipeline(
         get_scorer(settings.model, effort=settings.effort),
         DecisionLog(settings.database),
@@ -132,7 +147,13 @@ def build_services(settings: Settings) -> Services:
         writer=zendesk,
         notifier=notifier,
     )
-    return Services(pipeline, settings.zendesk_webhook_secret, zendesk)
+    return Services(
+        pipeline,
+        settings.zendesk_webhook_secret,
+        zendesk,
+        review_token=settings.review_token,
+        zendesk_subdomain=settings.zendesk_subdomain,
+    )
 
 
 def log_to_stderr() -> None:
@@ -149,6 +170,11 @@ def _error(status: int, message: str) -> JSONResponse:
     return JSONResponse({"error": message}, status_code=status)
 
 
+def install(app: FastAPI, services: Services) -> None:
+    app.state.services = services
+    app.state.review = services.review
+
+
 def create_app(services: Services | None = None) -> FastAPI:
     """With ``services`` (tests), use them; without, build them from the environment."""
 
@@ -156,19 +182,21 @@ def create_app(services: Services | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if services is None:
             log_to_stderr()
-            app.state.services = build_services(Settings.from_env())
-            parts: Services = app.state.services
+            parts = build_services(Settings.from_env())
+            install(app, parts)
             logger.info(
-                "redflag up: %s mode, scored by %s, line %d",
+                "redflag up: %s mode, scored by %s, line %d; the review page is %s",
                 "shadow" if parts.pipeline.shadow else "live",
                 parts.pipeline.scorer.name,
                 parts.pipeline.line,
+                "at /review" if parts.review_token else "off (set REDFLAG_REVIEW_TOKEN)",
             )
         yield
 
     app = FastAPI(title="redflag", lifespan=lifespan)
+    app.include_router(review_router)
     if services is not None:
-        app.state.services = services
+        install(app, services)
 
     @app.get("/health")
     def health() -> dict[str, str]:

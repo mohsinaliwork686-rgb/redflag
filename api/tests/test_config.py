@@ -88,3 +88,18 @@ def test_the_environment_is_read_by_default(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setenv("REDFLAG_LINE", "5")
 
     assert Settings.from_env().line == 5
+
+
+def test_the_review_page_needs_a_long_token_and_links_need_the_public_url() -> None:
+    token = "a-review-token-of-some-length"
+    assert Settings.from_env({}).review_token is None
+    assert Settings.from_env({"REDFLAG_REVIEW_TOKEN": token}).review_url is None
+    settings = Settings.from_env(
+        {"REDFLAG_REVIEW_TOKEN": token, "REDFLAG_PUBLIC_URL": "https://redflag.example.com/"}
+    )
+    assert settings.review_url == "https://redflag.example.com/review"
+    assert token not in repr(settings)
+    with pytest.raises(ConfigError, match="at least 16 characters"):
+        Settings.from_env({"REDFLAG_REVIEW_TOKEN": "short"})
+    with pytest.raises(ConfigError, match="REDFLAG_PUBLIC_URL should be an http or https URL"):
+        Settings.from_env({"REDFLAG_PUBLIC_URL": "redflag.example.com"})

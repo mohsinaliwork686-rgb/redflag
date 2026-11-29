@@ -4,10 +4,11 @@ There is one incoming webhook per route: one for each topic's team channel, and 
 webhook can only post to the channel it was made for, so choosing the route chooses the channel.
 
 The message is Block Kit: the ticket link, the score against the line, the topic and urgency, the
-reason and a one-line summary. It never carries the customer's name, email address or phone
-number. Slack reaches more people than the helpdesk does, and whoever needs those details follows
-the link. The subject, reason and summary are free text that can quote the customer, so email
-addresses and phone numbers are taken out of them before anything is posted.
+reason and a one-line summary, and a link to the ticket on the review page when it's on. It never
+carries the customer's name, email address or phone number. Slack reaches more people than the
+helpdesk does, and whoever needs those details follows the link. The subject, reason and summary are
+free text that can quote the customer, so email addresses and phone numbers are taken out of them
+before anything is posted.
 
 Webhook URLs are secrets, so they never appear in an error message, and so never in the log.
 """
@@ -17,6 +18,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -68,7 +70,9 @@ def _safe(text: str | None) -> str:
     return escape(scrub(" ".join((text or "").split())))
 
 
-def message(incoming: Incoming, decision: Decision) -> dict[str, Any]:
+def message(
+    incoming: Incoming, decision: Decision, review_url: str | None = None
+) -> dict[str, Any]:
     assessment = decision.assessment
     ticket = incoming.ticket
     name = f"Ticket {ticket.id}"
@@ -79,6 +83,9 @@ def message(incoming: Incoming, decision: Decision) -> dict[str, Any]:
     topic = assessment.topic or "no topic"
     lead = f"*{link}*: {subject}" + (f"\n{summary}" if summary else "")
     version = f"prompt {assessment.prompt_version} · " if assessment.prompt_version else ""
+    review = ""
+    if review_url:
+        review = f" · <{review_url}?ticket={quote(ticket.id, safe='')}|Review or correct it>"
     return {
         "text": _cut(f"Escalated: {name}, effort {assessment.effort} of 5. {reason}", 3000),
         "blocks": [
@@ -104,7 +111,7 @@ def message(incoming: Incoming, decision: Decision) -> dict[str, Any]:
             {"type": "section", "text": _mrkdwn(f"*Why*\n{reason}")},
             {
                 "type": "context",
-                "elements": [_mrkdwn(f"redflag · {version}{decision.mode} mode")],
+                "elements": [_mrkdwn(f"redflag · {version}{decision.mode} mode{review}")],
             },
         ],
     }
@@ -114,12 +121,17 @@ class SlackNotifier:
     """Posts escalations to the incoming webhook for their route."""
 
     def __init__(
-        self, webhooks: Mapping[str, str], *, transport: httpx.BaseTransport | None = None
+        self,
+        webhooks: Mapping[str, str],
+        *,
+        transport: httpx.BaseTransport | None = None,
+        review_url: str | None = None,
     ) -> None:
         for route, url in webhooks.items():
             if not url.startswith("https://"):
                 raise ValueError(f"the Slack webhook for {route!r} should be an https URL")
         self._webhooks = dict(webhooks)
+        self._review_url = review_url
         self._http = httpx.Client(
             timeout=TIMEOUT_SECONDS, transport=transport or httpx.HTTPTransport(retries=2)
         )
@@ -138,7 +150,7 @@ class SlackNotifier:
         if url is None:
             raise SlackError(f"no Slack webhook for route {decision.route!r}")
         try:
-            response = self._http.post(url, json=message(incoming, decision))
+            response = self._http.post(url, json=message(incoming, decision, self._review_url))
         except httpx.HTTPError as error:
             raise SlackError(f"couldn't reach Slack ({type(error).__name__})") from None
         if response.status_code != 200:

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block body %}
+<a class="skip" href="#main">Skip to the decisions</a>
+<header class="top">
+  <p class="brand">redflag <span class="quiet">review</span></p>
+  <nav aria-label="Which decisions">
+    <ul>
+      {% for key, name, url in filters %}
+      <li><a href="{{ url }}"{% if key == show %} aria-current="page"{% endif %}>{{ name }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% if auth == "cookie" %}
+  <form method="post" action="/review/logout" class="signout">
+    <button type="submit" class="link">Sign out</button>
+  </form>
+  {% endif %}
+</header>
+<main id="main">
+  <h1>Recent decisions</h1>
+  <p class="lede">{{ lede }}{% if all_url %} <a href="{{ all_url }}">Show every ticket</a>{% endif %}</p>
+  {% for d in decisions %}
+  <article class="decision" id="decision-{{ d.id }}" aria-labelledby="title-{{ d.id }}">
+    <header class="head">
+      <h2 id="title-{{ d.id }}">
+        {% if d.link %}<a href="{{ d.link }}" rel="noreferrer">Ticket {{ d.ticket_id }}</a>{% else %}Ticket {{ d.ticket_id }}{% endif %}
+        {% if d.subject %}<span class="subject">{{ d.subject }}</span>{% endif %}
+      </h2>
+      <p class="badge badge-{{ d.verdict }}">{{ d.verdict_text }}</p>
+    </header>
+    <p class="meta"><time datetime="{{ d.iso }}">{{ d.when }}</time> · {{ d.mode }} mode · from {{ d.source }}</p>
+    <dl class="key">
+      <div>
+        <dt>Effort</dt>
+        <dd>
+          {% if d.current_score is none %}none{% else %}<strong>{{ d.current_score }}</strong> of 5{% endif %}
+          {% if d.current_score != d.score %}<span class="was">redflag said {{ d.score if d.score is not none else "none" }}</span>{% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt>Topic</dt>
+        <dd>
+          {{ d.current_topic or "none" }}
+          {% if d.current_topic != d.topic %}<span class="was">redflag said {{ d.topic or "none" }}</span>{% endif %}
+        </dd>
+      </div>
+      <div><dt>Urgency</dt><dd>{{ d.urgency or "none" }}</dd></div>
+      <div><dt>Line</dt><dd>{{ d.line }}</dd></div>
+    </dl>
+    <p class="reason"><span class="label">Why</span> {{ d.reason }}</p>
+    {% if d.summary %}<p class="summary">{{ d.summary }}</p>{% endif %}
+    <h3 class="minor" id="facts-{{ d.id }}">Counted facts</h3>
+    <dl class="facts" aria-labelledby="facts-{{ d.id }}">
+      {% for label, value in d.facts %}
+      <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+      {% endfor %}
+    </dl>
+    <p class="provenance">Scored by {{ d.model }}{% if d.prompt_version %}, prompt {{ d.prompt_version }}{% endif %}{% if d.tokens %} · {{ d.tokens }}{% endif %}</p>
+    {% if d.done %}<p class="provenance">Done: {{ d.done }}.</p>{% endif %}
+    {% if d.action_error %}<p class="error">{{ d.action_error }}</p>{% endif %}
+    {% if d.corrections %}
+    <section class="corrections" aria-labelledby="corrections-{{ d.id }}">
+      <h3 class="minor" id="corrections-{{ d.id }}">Corrections</h3>
+      <ol>
+        {% for c in d.corrections %}
+        <li><span class="who">{{ c.who }}</span>, <time datetime="{{ c.iso }}">{{ c.when }}</time>: {{ c.change }}{% if c.note %}. “{{ c.note }}”{% endif %}</li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% endif %}
+    <details class="correct"{% if d.error %} open{% endif %}>
+      <summary>Correct the effort or topic</summary>
+      <form method="post" action="/review/decisions/{{ d.id }}/corrections">
+        {% if d.error %}<p class="error" role="alert" id="error-{{ d.id }}">{{ d.error }}</p>{% endif %}
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="show" value="{{ show }}">
+        {% if ticket %}<input type="hidden" name="ticket" value="{{ ticket }}">{% endif %}
+        <input type="hidden" name="limit" value="{{ limit }}">
+        <div class="fields">
+          <p>
+            <label for="score-{{ d.id }}">Effort</label>
+            <select id="score-{{ d.id }}" name="score">
+              <option value="">Keep {{ d.current_score if d.current_score is not none else "none" }}</option>
+              {% for n in range(1, 6) %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+            </select>
+          </p>
+          <p>
+            <label for="topic-{{ d.id }}">Topic</label>
+            <select id="topic-{{ d.id }}" name="topic">
+              <option value="">Keep {{ d.current_topic or "none" }}</option>
+              {% for t in topics %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+            </select>
+          </p>
+          <p class="wide">
+            <label for="note-{{ d.id }}">Note <span class="quiet">(optional)</span></label>
+            <input id="note-{{ d.id }}" name="note" maxlength="500" autocomplete="off">
+          </p>
+          <p>
+            <label for="who-{{ d.id }}">Your name</label>
+            <input id="who-{{ d.id }}" name="who" required maxlength="80" autocomplete="name" value="{{ reviewer }}">
+          </p>
+        </div>
+        <button type="submit">Save the correction</button>
+      </form>
+    </details>
+  </article>
+  {% else %}
+  <p class="empty">No decisions here yet. They appear as tickets are scored, in shadow mode or live.</p>
+  {% endfor %}
+  {% if more_url %}<p class="more"><a href="{{ more_url }}">Show more</a></p>{% endif %}
+</main>
+{% endblock %}

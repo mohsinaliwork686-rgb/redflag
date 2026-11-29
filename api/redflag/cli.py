@@ -99,7 +99,11 @@ def _verdict(logged: LoggedDecision) -> str:
 
 def run_file(path: Path, settings: Settings, *, shadow: bool, database: str) -> list[str]:
     tickets = read_tickets(path)
-    notifier = SlackNotifier(settings.slack_webhooks) if settings.slack_webhooks else None
+    notifier = (
+        SlackNotifier(settings.slack_webhooks, review_url=settings.review_url)
+        if settings.slack_webhooks
+        else None
+    )
     pipeline = Pipeline(
         get_scorer(settings.model, effort=settings.effort),
         DecisionLog(database),

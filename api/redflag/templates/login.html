@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Sign in · redflag review{% endblock %}
+{% block body %}
+<main class="login" id="main">
+  <h1>redflag <span class="quiet">review</span></h1>
+  <p>Recent escalation decisions, and a way to correct them. Sign in with the review token.</p>
+  <form method="post" action="/review/login">
+    {% if error %}
+    <p class="error" role="alert" id="login-error">{{ error }}</p>
+    {% endif %}
+    <label for="token">Review token</label>
+    <input id="token" name="token" type="password" required autocomplete="current-password"
+           spellcheck="false"{% if error %} aria-invalid="true" aria-describedby="login-error"{% endif %}>
+    <button type="submit">Sign in</button>
+  </form>
+</main>
+{% endblock %}

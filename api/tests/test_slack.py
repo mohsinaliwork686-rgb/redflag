@@ -164,3 +164,22 @@ def test_a_webhook_url_must_be_https() -> None:
 
 def test_the_routes_are_the_configured_webhooks() -> None:
     assert SlackNotifier(WEBHOOKS).routes == {"delivery", "default"}
+
+
+def test_with_the_review_page_on_the_message_links_to_the_ticket_there() -> None:
+    fake = FakeSlack()
+    posting = SlackNotifier(
+        WEBHOOKS,
+        transport=httpx.MockTransport(fake),
+        review_url="https://redflag.example.com/review",
+    )
+
+    posting.notify(incoming(), decision())
+
+    [(_, payload)] = fake.posts
+    context = payload["blocks"][-1]["elements"][0]["text"]
+    assert "<https://redflag.example.com/review?ticket=4102|Review or correct it>" in context
+
+
+def test_without_the_review_page_there_is_no_review_link() -> None:
+    assert "Review or correct it" not in json.dumps(message(incoming(), decision()))
