@@ -2,10 +2,12 @@
 
 SQLite, with the two tables in the plan (section 5):
 
-- ``decisions``: one row per ticket history decided. When, which source, the facts it saw and the
-  comment and event ids behind them, the topic, urgency, score and reason, whether it escalated,
-  the model, prompt version and line, and the mode (live or shadow). A score of NULL means it was
-  handed to a person. After those, what was done about it: written back, posted, and any error.
+- ``decisions``: one row per ticket history decided. When, which source, the ticket's subject,
+  the facts it saw and the comment and event ids behind them, the topic, urgency, score and
+  reason, whether it escalated, the model, prompt version and line, the mode (live or shadow), and
+  the input and output tokens the model call used (NULL for the facts-only rule, which makes no
+  call). A score of NULL means it was handed to a person. After those, what was done about it:
+  written back, posted, and any error.
 - ``corrections``: a person's change to a decision's score or topic: who, the old and new values,
   a note and when.
 
@@ -18,6 +20,10 @@ correction's, or the original's when nobody has corrected it. Only ``written``, 
 ``(ticket_id, history)`` is unique: one history is decided once, however many times it arrives.
 ``record`` returns None when it is already there, which is how two copies of the same webhook
 racing each other end up as one decision.
+
+A log written by an earlier version keeps working. Opening it adds any column it lacks
+(``ADDED_COLUMNS``), NULL for the decisions already in it, and rebuilds the trigger so the new
+columns can't be rewritten either, all in one transaction.
 """
 
 from __future__ import annotations
@@ -43,6 +49,7 @@ CREATE TABLE IF NOT EXISTS decisions (
     decided_at TEXT NOT NULL,
     source TEXT NOT NULL,
     history TEXT NOT NULL,
+    subject TEXT,
     facts TEXT NOT NULL,
     evidence TEXT NOT NULL,
     topic TEXT,
@@ -57,6 +64,8 @@ CREATE TABLE IF NOT EXISTS decisions (
     prompt_version TEXT,
     mode TEXT NOT NULL CHECK (mode IN ('live', 'shadow')),
     scorer_error TEXT,
+    input_tokens INTEGER CHECK (input_tokens >= 0),
+    output_tokens INTEGER CHECK (output_tokens >= 0),
     written INTEGER NOT NULL DEFAULT 0,
     posted INTEGER NOT NULL DEFAULT 0,
     action_error TEXT,
@@ -78,19 +87,52 @@ CREATE TABLE IF NOT EXISTS corrections (
 );
 CREATE INDEX IF NOT EXISTS corrections_by_decision ON corrections (decision_id);
 
-CREATE TRIGGER IF NOT EXISTS decisions_are_never_rewritten
-BEFORE UPDATE OF ticket_id, decided_at, source, history, facts, evidence, topic, urgency, score,
-    reason, summary, escalated, route, line, model, prompt_version, mode, scorer_error
-ON decisions
-BEGIN
-    SELECT RAISE(ABORT, 'a decision is never rewritten: add a correction');
-END;
-
 CREATE TRIGGER IF NOT EXISTS corrections_are_never_rewritten
 BEFORE UPDATE ON corrections
 BEGIN
     SELECT RAISE(ABORT, 'a correction is never rewritten: add another');
 END;
+"""
+
+# Columns added since the first version of the log, with their types. An older database gets them
+# when it opens, NULL for the decisions it already holds.
+ADDED_COLUMNS = (
+    ("subject", "TEXT"),
+    ("input_tokens", "INTEGER CHECK (input_tokens >= 0)"),
+    ("output_tokens", "INTEGER CHECK (output_tokens >= 0)"),
+)
+
+# Everything a decision says. Only written, posted and action_error may change after it's logged.
+DECIDED = (
+    "ticket_id",
+    "decided_at",
+    "source",
+    "history",
+    "subject",
+    "facts",
+    "evidence",
+    "topic",
+    "urgency",
+    "score",
+    "reason",
+    "summary",
+    "escalated",
+    "route",
+    "line",
+    "model",
+    "prompt_version",
+    "mode",
+    "scorer_error",
+    "input_tokens",
+    "output_tokens",
+)
+DECISIONS_TRIGGER = f"""
+CREATE TRIGGER decisions_are_never_rewritten
+BEFORE UPDATE OF {", ".join(DECIDED)}
+ON decisions
+BEGIN
+    SELECT RAISE(ABORT, 'a decision is never rewritten: add a correction');
+END
 """
 
 
@@ -118,6 +160,7 @@ class LoggedDecision:
     decided_at: datetime
     source: str
     history: str
+    subject: str | None
     facts: dict[str, Any]
     evidence: dict[str, list[str]]
     topic: str | None
@@ -132,6 +175,8 @@ class LoggedDecision:
     prompt_version: str | None
     mode: str
     scorer_error: str | None
+    input_tokens: int | None
+    output_tokens: int | None
     written: bool
     posted: bool
     action_error: str | None
@@ -176,6 +221,27 @@ class DecisionLog:
         self._db.execute("PRAGMA foreign_keys = ON")
         with self._write() as db:
             db.executescript(SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Bring an older log up to this version, in one transaction, and the trigger with it.
+
+        The trigger is rebuilt every time, so the columns it guards always match ``DECIDED``; inside
+        the transaction there is no moment when a decision could be rewritten.
+        """
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                have = {row["name"] for row in self._db.execute("PRAGMA table_info(decisions)")}
+                for name, kind in ADDED_COLUMNS:
+                    if name not in have:
+                        self._db.execute(f"ALTER TABLE decisions ADD COLUMN {name} {kind}")
+                self._db.execute("DROP TRIGGER IF EXISTS decisions_are_never_rewritten")
+                self._db.execute(DECISIONS_TRIGGER)
+                self._db.commit()
+            except BaseException:
+                self._db.rollback()
+                raise
 
     def close(self) -> None:
         self._db.close()
@@ -206,6 +272,7 @@ class DecisionLog:
         history: str,
         facts: Facts,
         at: datetime | None = None,
+        subject: str | None = None,
     ) -> LoggedDecision | None:
         """Log a decision, or return None if this ticket history has been decided already."""
         assessment = decision.assessment
@@ -214,6 +281,7 @@ class DecisionLog:
             "decided_at": _time(at or _now()),
             "source": source,
             "history": history,
+            "subject": subject,
             "facts": json.dumps(facts.as_dict()),
             "evidence": json.dumps({k: list(v) for k, v in facts.evidence.items()}),
             "topic": assessment.topic,
@@ -228,6 +296,8 @@ class DecisionLog:
             "prompt_version": assessment.prompt_version,
             "mode": decision.mode,
             "scorer_error": assessment.error,
+            "input_tokens": assessment.input_tokens,
+            "output_tokens": assessment.output_tokens,
         }
         columns = ", ".join(row)
         values = ", ".join(f":{name}" for name in row)
@@ -379,6 +449,7 @@ def _decision(row: sqlite3.Row, corrections: tuple[Correction, ...]) -> LoggedDe
         decided_at=datetime.fromisoformat(row["decided_at"]),
         source=row["source"],
         history=row["history"],
+        subject=row["subject"],
         facts=json.loads(row["facts"]),
         evidence=json.loads(row["evidence"]),
         topic=row["topic"],
@@ -393,6 +464,8 @@ def _decision(row: sqlite3.Row, corrections: tuple[Correction, ...]) -> LoggedDe
         prompt_version=row["prompt_version"],
         mode=row["mode"],
         scorer_error=row["scorer_error"],
+        input_tokens=row["input_tokens"],
+        output_tokens=row["output_tokens"],
         written=bool(row["written"]),
         posted=bool(row["posted"]),
         action_error=row["action_error"],

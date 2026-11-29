@@ -226,6 +226,15 @@ def test_a_response_that_didnt_finish_is_needs_a_human(response: Any, reason: st
     assert result.error
 
 
+def test_an_answer_that_was_paid_for_keeps_its_tokens_even_when_unusable() -> None:
+    history = chased()
+    for response in (parsed(None, "refusal"), parsed(ANSWER, "max_tokens"), parsed(None)):
+        result = ClaudeScorer(client=FakeClient(response)).assess(history, extract_facts(history))
+
+        assert result.needs_human
+        assert (result.input_tokens, result.output_tokens) == (912, 143)
+
+
 def test_an_api_error_is_needs_a_human_not_an_exception() -> None:
     error = anthropic.APIConnectionError(
         request=httpx2.Request("POST", "https://api.anthropic.com/v1/messages")

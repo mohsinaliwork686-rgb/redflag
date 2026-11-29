@@ -22,7 +22,7 @@ import json
 import logging
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from importlib.resources import files
 from typing import Any, Literal, Protocol, get_args
@@ -300,24 +300,30 @@ class ClaudeScorer:
         return self.read(response)
 
     def read(self, response: Any) -> Assessment:
-        """An ``Assessment`` from a parsed response, checking how it stopped before reading it."""
+        """An ``Assessment`` from a parsed response, checking how it stopped before reading it.
+
+        The tokens are kept even when the answer can't be used: a refusal or an answer cut off at
+        the token limit was still paid for.
+        """
+        usage = getattr(response, "usage", None)
+        input_tokens: int | None = getattr(usage, "input_tokens", None)
+        output_tokens: int | None = getattr(usage, "output_tokens", None)
+
+        def paid(assessment: Assessment) -> Assessment:
+            return replace(assessment, input_tokens=input_tokens, output_tokens=output_tokens)
+
         stop = response.stop_reason
         if stop == "refusal":
             details = getattr(response, "stop_details", None)
             category = getattr(details, "category", None) or "no category"
-            return needs_human(self, f"the model declined to score it ({category})", stop)
+            return paid(needs_human(self, f"the model declined to score it ({category})", stop))
         if stop != "end_turn":
-            return needs_human(self, f"the model stopped early ({stop})", stop)
+            return paid(needs_human(self, f"the model stopped early ({stop})", stop))
         answer = response.parsed_output
         if not isinstance(answer, Answer):
-            return needs_human(self, "the model gave no structured answer", "no parsed output")
-        usage = getattr(response, "usage", None)
-        return from_answer(
-            self,
-            answer,
-            input_tokens=getattr(usage, "input_tokens", None),
-            output_tokens=getattr(usage, "output_tokens", None),
-        )
+            why = "the model gave no structured answer"
+            return paid(needs_human(self, why, "no parsed output"))
+        return paid(from_answer(self, answer))
 
 
 # ----------------------------------------------------------------------------- no model

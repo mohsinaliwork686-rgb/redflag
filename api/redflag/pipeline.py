@@ -138,6 +138,7 @@ class Pipeline:
                 history=history,
                 facts=facts,
                 at=self._now(),
+                subject=ticket.subject,
             )
             if logged is None:  # another process decided it between the check and now
                 found = self.log.find(ticket.id, history)

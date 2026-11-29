@@ -251,3 +251,82 @@ def test_a_quiet_ticket_is_logged_below_the_line() -> None:
     assert logged is not None
     assert (logged.score, logged.escalated, logged.mode, logged.route) == (1, False, "shadow", None)
     assert logged.prompt_version is None and logged.topic is None
+
+
+def test_the_subject_and_the_tokens_are_stored_with_the_decision() -> None:
+    log = DecisionLog()
+    facts = extract_facts(chased())
+    assessment = Assessment(
+        5,
+        "reopened twice",
+        "claude-haiku-5-5",
+        "score-1-abcdef12",
+        topic="delivery",
+        urgency="high",
+        input_tokens=2210,
+        output_tokens=388,
+    )
+
+    logged = log.record(
+        decide(facts, assessment, shadow=True),
+        ticket_id="4102",
+        source="zendesk",
+        history="h",
+        facts=facts,
+        subject="Order never arrived",
+    )
+
+    assert logged is not None
+    assert logged.subject == "Order never arrived"
+    assert (logged.input_tokens, logged.output_tokens) == (2210, 388)
+
+
+def test_the_facts_only_rule_makes_no_call_so_it_has_no_tokens() -> None:
+    log = DecisionLog()
+    logged = log.get(record(log))
+
+    assert logged is not None
+    assert (logged.input_tokens, logged.output_tokens) == (None, None)
+
+
+def test_the_new_columns_cant_be_rewritten_either() -> None:
+    log = DecisionLog()
+    decision_id = record(log)
+
+    for column, value in (("input_tokens", 1), ("output_tokens", 1), ("subject", "'x'")):
+        with pytest.raises(sqlite3.IntegrityError, match="never rewritten"):
+            log._db.execute(f"UPDATE decisions SET {column} = {value} WHERE id = ?", (decision_id,))
+    # What was done about it can still be filled in.
+    assert log.mark(decision_id, written=True, posted=True).posted
+
+
+FIRST_SCHEMA = (Path(__file__).parent / "log-schema-28-november.sql").read_text()
+
+
+def test_a_log_from_the_first_version_opens_and_keeps_its_decisions(tmp_path: Path) -> None:
+    path = tmp_path / "redflag.db"
+    old = sqlite3.connect(path)
+    old.executescript(FIRST_SCHEMA)
+    old.execute(
+        "INSERT INTO decisions (ticket_id, decided_at, source, history, facts, evidence, score, "
+        "reason, escalated, line, model, mode) VALUES ('4102', '2026-11-28T10:00:00+00:00', "
+        "'zendesk', 'h1', '{}', '{}', 5, 'reopened twice', 1, 4, 'facts-only', 'shadow')"
+    )
+    old.commit()
+    old.close()
+
+    with DecisionLog(path) as log:
+        [before] = log.decisions()
+        assert (before.ticket_id, before.score, before.subject) == ("4102", 5, None)
+        assert (before.input_tokens, before.output_tokens) == (None, None)
+        # The rebuilt trigger guards the old columns and the new ones.
+        for column in ("score", "input_tokens"):
+            with pytest.raises(sqlite3.IntegrityError, match="never rewritten"):
+                log._db.execute(f"UPDATE decisions SET {column} = 1 WHERE id = ?", (before.id,))
+        log.correct(before.id, who="Megan Hart", score=3)
+        record(log, history="h2")
+
+    # Opening it again changes nothing.
+    with DecisionLog(path) as log:
+        assert [d.history for d in log.decisions()] == ["h2", "h1"]
+        assert log.decisions()[1].current_score == 3

@@ -7,13 +7,15 @@ from __future__ import annotations
 import threading
 from collections.abc import Collection
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
+from fakes import FakeClient
 from history import agent, at, chased, empty, quiet
-from redflag.decide import ESCALATED_TAG, Decision
+from redflag.decide import ESCALATED_TAG, FACTS_ONLY_LINE, MODEL_LINE, Decision
 from redflag.log import DecisionLog
-from redflag.model import Answer, FakeScorer
+from redflag.model import Answer, ClaudeScorer, FactsOnlyScorer, FakeScorer
 from redflag.pipeline import Incoming, Pipeline, history_key
 from redflag.ticket import Ticket
 
@@ -254,3 +256,27 @@ def test_the_history_key_ignores_when_it_was_read_but_not_what_happened() -> Non
     more = replace(history, comments=(*history.comments, agent("9", 3)), as_of=at(4))
     assert history_key(more) != history_key(history)
     assert history_key(empty()) != history_key(history)
+
+
+def test_the_model_calls_tokens_and_the_subject_reach_the_log() -> None:
+    reply = SimpleNamespace(
+        stop_reason="end_turn",
+        stop_details=None,
+        parsed_output=ESCALATE,
+        usage=SimpleNamespace(input_tokens=2210, output_tokens=388),
+    )
+    run = Pipeline(ClaudeScorer(client=FakeClient(reply)), DecisionLog(), shadow=True)
+
+    logged = run.handle(incoming()).logged
+
+    assert logged.subject == "Order never arrived"
+    assert (logged.input_tokens, logged.output_tokens) == (2210, 388)
+
+
+def test_without_a_line_each_scorer_uses_its_own() -> None:
+    facts_only = Pipeline(FactsOnlyScorer(), DecisionLog())
+    model = Pipeline(ClaudeScorer(client=FakeClient()), DecisionLog())
+    chosen = Pipeline(FactsOnlyScorer(), DecisionLog(), line=2)
+
+    assert (facts_only.line, model.line, chosen.line) == (FACTS_ONLY_LINE, MODEL_LINE, 2)
+    assert facts_only.handle(incoming()).logged.line == FACTS_ONLY_LINE
