@@ -194,6 +194,8 @@ def _when(decision_or_correction: LoggedDecision | Correction) -> tuple[str, str
 def _fact(value: Any) -> str:
     if value is None:
         return "–"
+    if value == 0:
+        return "0"
     if isinstance(value, float):
         return f"{value:.0f}" if value >= 10 else f"{value:.1f}"
     return str(value)

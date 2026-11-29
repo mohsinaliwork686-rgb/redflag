@@ -277,7 +277,7 @@ input[aria-invalid="true"] { border-color: var(--error); }
   .top { padding: 0.75rem 1.5rem; }
   .decision { padding: 1.25rem 1.5rem; }
   .key { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 44rem; column-gap: 2rem; }
   .fields { grid-template-columns: 8rem 10rem minmax(0, 1fr) 12rem; align-items: end; }
   .fields .wide { grid-column: auto; }
 }
