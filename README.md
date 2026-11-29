@@ -55,21 +55,25 @@ nobody measures how often it misses the tickets that matter.
 
 ![The review page: ticket 4200, "Warranty claim", needs a human because the history has no
 customer messages, and a person's correction sets its topic to warranty, shown beside "redflag
-said none". Below it, ticket 4199 is escalated at effort 5 of 5 because of 3 agents, two channel
-switches and 3 customer messages, with the nine counted facts under each](docs/images/review-desktop.png)
+said none". Below it, ticket 4199 is escalated at effort 5 of 5, topic account, urgency high,
+because "early access ends tonight, the promised email never came, and the customer has switched
+chat to email to phone with three owners on the ticket", with the nine counted facts under each
+and the tokens the call used](docs/images/review-desktop.png)
 
-*The review page in the Docker demo, scored by the facts-only rule, with one correction made
+*The review page scored by Claude Haiku 5.5 at its line of 3: its real answers from the
+measurement run, replayed through the pipeline and log with no API call, and one correction made
 through the page. It also works at [phone width](docs/images/review-phone.png) and in
 [dark mode](docs/images/review-dark.png).*
 
-Here is the Slack message for an escalation, as `slack.py` builds it. This is the real Block Kit
-payload drawn as HTML in Slack's style, not a screenshot of Slack; nothing has been posted to a
-real workspace:
+Here is the Slack message for an escalation, as `slack.py` builds it from Claude's recorded answer.
+This is the real Block Kit payload drawn as HTML in Slack's style, not a screenshot of Slack;
+nothing has been posted to a real workspace:
 
-![A Slack-style preview, labelled as not a Slack screenshot: "Effort 5 of 5 · no topic", a link to
-ticket 4158, "Rust on a 6-month-old frame", effort 5 of 5 at line 4, scored by facts-only, why:
-waiting 62 hours for a reply, switched channel twice, 3 customer messages, and a link to review or
-correct it](docs/images/slack-preview.png)
+![A Slack-style preview, labelled as not a Slack screenshot: "Effort 4 of 5 · warranty", a link to
+ticket 4158, "Rust on a 6-month-old frame", with Claude's one-line summary, effort 4 of 5 at line 3,
+urgency normal, scored by claude-haiku-5-5, why: the customer has written 3 times across 2
+channels, sent photos twice and was passed from Warranty to Front desk, waiting 62.5 hours, and a
+link to review or correct it](docs/images/slack-preview.png)
 
 ## Try it
 
