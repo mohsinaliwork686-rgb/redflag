@@ -9,8 +9,9 @@ that show effort instead of guessing them, lets a model read the words for what 
 and escalates the high-effort ones to the right people. The line it escalates at was measured on
 labelled tickets, by a rule fixed before any scoring.
 
-**Result:** on 100 labelled tickets, the facts-only scorer catches 23 of the 27 high-effort ones
-with 1 needless alert, and all 4 it misses are urgent tickets with only one or two messages.
+**Result:** on 100 labelled tickets, Claude Haiku 5.5 caught all 27 high-effort ones in each of
+3 runs, with 1 needless alert in one of them, for $0.0003 a ticket. The facts-only rule, which needs
+no key, caught 23 and missed every urgent ticket with only one or two messages.
 [How it was measured](#what-the-measurements-found)
 
 FastAPI, SQLite, Claude Haiku 5.5 with structured output, a facts-only rule that needs no key, a
@@ -149,16 +150,36 @@ What it gets wrong is what counting can't see:
 That gap is what the model is for: reading "I've got riders booked from 11am tomorrow" in the
 words.
 
-### Claude: measured on (pending)
+### Claude Haiku 5.5: line 3 (measured 29 November 2026)
 
-<!-- Filled in from eval/results/model.json once eval/model_run.py has run with a key. -->
+Every ticket was scored three times at effort `medium`, for the consistency check, and once at
+`low`. The table is the three medium runs together, counts averaged per run:
 
-The model run is pending: `eval/model_run.py` is written and tested, but it needs a paid API key
-and hasn't run yet, so there are no Claude numbers here, and the Claude line (4) is a placeholder
-copied from the facts-only line, not a measurement. The run scores every ticket three times at
-effort medium, for the consistency check, and once at low, and reports the same table, the
-model's own line by the same rule, the share of tickets with the same decision in all three runs,
-and the tokens and cost.
+| line | high effort caught | missed | needless escalations | alerts per 100 tickets | cost |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 27 of 27 | 0 | 71 of 71 | 98 | 71 |
+| 2 | 27 | 0 | 16 | 43 | 16 |
+| **3** | **27** | **0** | **0.33** | **27.3** | **0.33** |
+| 4 | 26.33 | 0.67 | 0 | 26.3 | 2 |
+| 5 | 4.67 | 22.33 | 0 | 4.7 | 67 |
+
+Line 3 has the lowest cost on its own, so it is the Claude default. It caught all 27 high-effort
+tickets in every run, and raised one needless alert in one run of three. That ticket, "OUT OF
+STOCK after I paid??", is an angry customer with no real effort, scored 3 once and 2 twice, and it
+is the only ticket whose decision changed between runs: the same decision on 97 of 98 tickets in
+all three. 85 of the 98 got exactly the same score every time; the other 13 moved by one point.
+
+It caught the four urgent tickets the facts-only rule missed, from the words: "riders booked from
+11am tomorrow", "That's my rent money for next week", "11 patient visits tomorrow", and a bakery
+doing its delivery round by car. Effort `low` agreed with medium at line 3 on 97 of 98 tickets.
+
+All 392 calls cost $0.12: about 2,400 input and 130 output tokens a ticket, $0.0003 each, and about
+two seconds a call. The full results are in
+[eval/results/model.json](eval/results/model.json).
+
+Read this with the first caveat in [What it doesn't promise](#what-it-doesnt-promise): the tickets
+were written and labelled by one person, and the words that make a ticket urgent are in them on
+purpose. Real tickets are messier, so 27 of 27 here is a ceiling, not a promise.
 
 ## What broke
 
@@ -168,8 +189,12 @@ and the tokens and cost.
   and the table above shows it rather than hiding it.
 - **Counting can't see urgency.** It missed all four urgent tickets with one or two messages: cargo
   bikes a day late for a delivery business, and £2,400 taken twice from someone who needs it for
-  rent. With one or two messages each, every count stayed low, so each scored 1 or 2. That is the gap the
-  model scorer is there to close, and why its numbers matter more than the baseline's.
+  rent. With one or two messages each, every count stayed low, so each scored 1 or 2. That is the
+  gap the model scorer is there to close, and on these tickets it did: Claude caught all four.
+- **The model wobbles on anger.** The one ticket whose decision changed between Claude's runs is
+  "OUT OF STOCK after I paid??": capitals and anger, but no real effort. It scored 3 once and 2
+  twice, so at line 3 it is one needless alert in three runs. Shadow mode and the review page are
+  there for exactly this.
 - **More messages isn't more effort.** The one needless alert is a surprise birthday bike planned
   over five friendly emails. The rule counts customer messages, so a happy, chatty customer looks
   like one who is chasing. At line 3, all four happy, many-message tickets would have alerted.
@@ -216,7 +241,7 @@ All read from the environment:
 | `ANTHROPIC_API_KEY` | unset | With a key, Claude scores; without, the facts-only rule |
 | `REDFLAG_MODEL` | `auto` | `auto`, `facts-only`, or a Claude model id |
 | `REDFLAG_EFFORT` | `medium` | The model's effort level |
-| `REDFLAG_LINE` | unset | Escalate at or above this score, whichever scorer runs. Unset: 4 for facts-only (measured), 4 for Claude (a placeholder) |
+| `REDFLAG_LINE` | unset | Escalate at or above this score, whichever scorer runs. Unset: 4 for facts-only, 3 for Claude, both measured |
 | `REDFLAG_SHADOW` | `true` | Log only: nothing written to tickets or posted |
 | `REDFLAG_DATABASE` | `redflag.db` | The decision log's SQLite file |
 | `REDFLAG_REVIEW_TOKEN` | unset | The review page's token, at least 16 characters. Unset, the page is a 404 |
@@ -266,8 +291,8 @@ Built from 27 to 29 November 2026.
   tested against responses written in the documented shapes, and the Slack message against its
   documented format, not against live accounts.
 - **The facts-only scorer can't read urgency in the words.** It missed all four urgent tickets
-  with few messages. Reading those is what the model is for, and the model hasn't been measured
-  yet.
+  with few messages. Claude caught them, but on synthetic tickets where those words were written in
+  on purpose; measure it on your own before trusting the line.
 - **One shared token, no accounts.** The review page has no users or roles, and a failed sign-in
   only waits half a second. Put it behind HTTPS and use a long random token.
 - **English.** The phrases that mark a repeated message ("as I said", "still waiting") are English.

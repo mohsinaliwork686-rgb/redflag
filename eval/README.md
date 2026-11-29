@@ -182,11 +182,32 @@ what the model is meant to add. The one needless alert is five friendly emails o
 counting sees five messages and a week, not a delighted customer. At line 3, all four happy
 conversations would alert.
 
-### Claude
+### Claude Haiku 5.5 (measured 29 November 2026)
 
-Not measured yet. `model_run.py` is written and tested against a scripted client, but it needs a
-paid API key and hasn't been run; until it has, the Claude line in `redflag/decide.py` (4) is a
-placeholder copied from the facts-only line.
+`model_run.py --yes` scored the 98 tickets with a history three times at effort `medium` and once at
+`low`: 392 calls, 941,360 input and 51,304 output tokens, $0.1198 in all
+([results/model.json](results/model.json)). By the same rule on the three medium runs together,
+the model's line is **3**, lowest on its own at cost 0.33 a run: all 27 high-effort tickets caught
+in every run, and one needless escalation in one run. That needless one, 4175 ("OUT OF STOCK after
+I paid??", angry with no real effort), scored 3 once and 2 twice; it is the only ticket whose
+decision at line 3 changed between runs (97 of 98 the same in all three). Per run, each run alone
+would pick line 4, 3 and 3.
+
+| line | caught | missed | needless | alerts per 100 | cost (per run) |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 27 | 0 | 71 | 98 | 71 |
+| 2 | 27 | 0 | 16 | 43 | 16 |
+| **3** | **27** | **0** | **0.33** | **27.3** | **0.33** |
+| 4 | 26.33 | 0.67 | 0 | 26.3 | 2 |
+| 5 | 4.67 | 22.33 | 0 | 4.7 | 67 |
+
+The three hard cases, at the model's line: urgent with few messages 4 of 4 (each scored 4, with
+the urgency named in the reason), happy with many messages 4 of 4, angry with no real effort 3 or 4
+of 4 depending on the run. Effort `low` agreed with medium run 1 at line 3 on 97 of 98 tickets.
+Topic matched the label on 94 of 98 and urgency on 74 of 98 in the first run.
+
+The same caveat as the facts-only numbers, more so: one person wrote and labelled these tickets,
+and the urgent ones say why they are urgent in plain words.
 
 ## Where the files come from
 

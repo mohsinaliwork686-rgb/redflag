@@ -148,3 +148,15 @@ def test_merged_tags_keep_the_tickets_own_and_replace_redflags() -> None:
         "redflag_topic_delivery",
         "redflag_urgency_normal",
     )
+
+
+def test_each_default_line_is_the_one_its_committed_results_chose() -> None:
+    """decide.py's lines match eval/results, so the code can't drift from the README's numbers."""
+    import json
+
+    from conftest import EVAL_DIR
+
+    backtest = json.loads((EVAL_DIR / "results" / "backtest.json").read_text())
+    model = json.loads((EVAL_DIR / "results" / "model.json").read_text())
+    assert backtest["chosen"]["line"] == FACTS_ONLY_LINE
+    assert model["medium"]["chosen"]["line"] == MODEL_LINE

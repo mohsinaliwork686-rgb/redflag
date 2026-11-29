@@ -4,8 +4,8 @@
   the facts-only rule otherwise; or ``facts-only``, or a Claude model id.
 - ``REDFLAG_EFFORT`` (``medium``): the model's effort level.
 - ``REDFLAG_LINE`` (unset): escalate at or above this effort score, whichever scorer runs. Unset,
-  each scorer has its own default (``redflag.decide``): 4 for the facts-only rule, measured on the
-  labelled tickets, and 4 for Claude, a placeholder until ``eval/model_run.py`` has run.
+  each scorer has its own default (``redflag.decide``): 4 for the facts-only rule and 3 for Claude,
+  both measured on the labelled tickets.
 - ``REDFLAG_SHADOW`` (``true``): log decisions only, with nothing written to tickets or posted.
 - ``REDFLAG_DATABASE`` (``redflag.db``): the decision log's SQLite file.
 - ``REDFLAG_ZENDESK_SUBDOMAIN``, ``REDFLAG_ZENDESK_EMAIL``, ``REDFLAG_ZENDESK_API_TOKEN``: the

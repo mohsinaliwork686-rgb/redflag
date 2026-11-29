@@ -99,7 +99,7 @@ class Pipeline:
     ) -> None:
         self.scorer = scorer
         self.log = log
-        # Unset, the scorer's own measured line (or the model's placeholder): see redflag.decide.
+        # Unset, the scorer's own measured line: see redflag.decide.
         self.line = check_line(default_line(scorer.name) if line is None else line)
         self.shadow = shadow
         self._writer = writer

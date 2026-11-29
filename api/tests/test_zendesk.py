@@ -14,7 +14,7 @@ import httpx
 import pytest
 
 from fakes import TICKET_ID, FakeZendesk, fixture
-from redflag.decide import Decision, decide, tags_for
+from redflag.decide import MODEL_LINE, Decision, decide, tags_for
 from redflag.facts import extract_facts
 from redflag.model import Assessment
 from redflag.pipeline import Incoming
@@ -336,7 +336,7 @@ def test_the_note_says_what_was_decided_and_why() -> None:
         "The customer can't see this note.",
     ]
     below = note_for(escalation(incoming, 2))
-    assert below.startswith("[redflag] Effort 2 of 5, below the escalation line of 4.")
+    assert below.startswith(f"[redflag] Effort 2 of 5, below the escalation line of {MODEL_LINE}.")
 
 
 def test_nothing_is_ever_public() -> None:

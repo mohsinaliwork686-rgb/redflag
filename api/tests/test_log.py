@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from history import chased, empty, quiet
-from redflag.decide import Decision, decide
+from redflag.decide import MODEL_LINE, Decision, decide
 from redflag.facts import extract_facts
 from redflag.log import DecisionLog, LogError, LoggedDecision
 from redflag.model import Assessment
@@ -63,7 +63,7 @@ def test_a_decision_is_stored_with_what_it_saw_and_who_scored_it() -> None:
     assert (logged.topic, logged.urgency, logged.score) == ("delivery", "high", 5)
     assert logged.reason == "reopened twice, 4 customer messages"
     assert logged.summary == "An order that never arrived."
-    assert (logged.escalated, logged.route, logged.line) == (True, "delivery", 4)
+    assert (logged.escalated, logged.route, logged.line) == (True, "delivery", MODEL_LINE)
     assert logged.mode == "live"
     assert (logged.model, logged.prompt_version) == ("claude-haiku-5-5", "score-1-abcdef12")
     assert logged.facts == extract_facts(chased()).as_dict()

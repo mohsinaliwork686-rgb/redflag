@@ -10,7 +10,7 @@ import pytest
 
 from fakes import FakeSlack
 from history import chased
-from redflag.decide import Decision, decide
+from redflag.decide import MODEL_LINE, Decision, decide
 from redflag.facts import extract_facts
 from redflag.model import Assessment
 from redflag.pipeline import Incoming
@@ -69,7 +69,7 @@ def test_an_escalation_goes_to_its_topics_webhook_with_link_score_reason_and_sum
         "text": f"*<{LINK}|Ticket 4102>*: Order never arrived\nAn order that never arrived.",
     }
     assert [f["text"] for f in fields["fields"]] == [
-        "*Effort*\n5 of 5, line 4",
+        f"*Effort*\n5 of 5, line {MODEL_LINE}",
         "*Topic*\ndelivery",
         "*Urgency*\nhigh",
         "*Scored by*\nclaude-haiku-5-5",

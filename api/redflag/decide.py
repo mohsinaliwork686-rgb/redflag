@@ -7,9 +7,9 @@
 
   - ``FACTS_ONLY_LINE``, 4, measured by ``eval/backtest.py`` on 29 November: it catches 23 of the
     27 high-effort tickets with 1 needless escalation (``eval/results/backtest.json``).
-  - ``MODEL_LINE``, 4, **a placeholder, not a measurement**. ``eval/model_run.py`` measures it,
-    but it needs an API key and hasn't run yet; until ``eval/results/model.json`` exists and this
-    is updated from it, the Claude line is a guess.
+  - ``MODEL_LINE``, 3, measured by ``eval/model_run.py`` on 29 November with Claude Haiku 5.5 at
+    effort medium, three runs together: it catches all 27 high-effort tickets with 0.33 needless
+    escalations per run (``eval/results/model.json``).
 - **Needs a human** when there is no score: the scorer couldn't tell, the model call failed, or
   the customer hasn't written at all. Nothing is written to the ticket or posted to Slack; the
   decision is only logged, so a person reads the ticket without redflag's guess in the way.
@@ -32,9 +32,8 @@ from redflag.model import FACTS_ONLY, Assessment
 
 # Measured: eval/backtest.py, 29 November 2026, eval/results/backtest.json.
 FACTS_ONLY_LINE = 4
-# PLACEHOLDER until eval/model_run.py has run with a key: the same as the facts-only line, not
-# measured on any model scores.
-MODEL_LINE = 4
+# Measured: eval/model_run.py, 29 November 2026, eval/results/model.json (three medium runs).
+MODEL_LINE = 3
 DEFAULT_ROUTE = "default"
 
 TAG_PREFIX = "redflag_"

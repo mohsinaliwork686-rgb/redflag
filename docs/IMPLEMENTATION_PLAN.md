@@ -86,7 +86,10 @@ history are left out of the cost and reported on their own. *Measured the same d
 facts-only scorer's line is **4**, lowest on its own at cost 13, so no tie-break was needed. It
 catches 23 of 27 high-effort tickets with 1 needless escalation, 24 alerts per 100 tickets. Its
 four misses are the four urgent tickets with few messages. Each scorer now has its own default
-line; the model's stays at 4 as a marked placeholder until it is measured.
+line; the model's stays at 4 as a marked placeholder until it is measured. *Measured on 29
+November with the user's key ($0.12):* the model's line is **3** (cost 0.33 a run over three
+medium runs), catching all 27 with one needless escalation in one run, and 97 of 98 tickets had
+the same decision in all three runs. `MODEL_LINE` is now 3.
 
 ### 4b. Consistency is measured too
 
