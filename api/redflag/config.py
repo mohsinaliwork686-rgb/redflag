@@ -3,7 +3,9 @@
 - ``REDFLAG_MODEL`` (``auto``): ``auto`` is Claude Haiku 5.5 when ``ANTHROPIC_API_KEY`` is set and
   the facts-only rule otherwise; or ``facts-only``, or a Claude model id.
 - ``REDFLAG_EFFORT`` (``medium``): the model's effort level.
-- ``REDFLAG_LINE`` (``4``): escalate at or above this effort score. A placeholder until measured.
+- ``REDFLAG_LINE`` (unset): escalate at or above this effort score, whichever scorer runs. Unset,
+  each scorer has its own default (``redflag.decide``): 4 for the facts-only rule, measured on the
+  labelled tickets, and 4 for Claude, a placeholder until ``eval/model_run.py`` has run.
 - ``REDFLAG_SHADOW`` (``true``): log decisions only, with nothing written to tickets or posted.
 - ``REDFLAG_DATABASE`` (``redflag.db``): the decision log's SQLite file.
 - ``REDFLAG_ZENDESK_SUBDOMAIN``, ``REDFLAG_ZENDESK_EMAIL``, ``REDFLAG_ZENDESK_API_TOKEN``: the
@@ -25,7 +27,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import cast, get_args
 
-from redflag.decide import DEFAULT_LINE, DEFAULT_ROUTE, check_line
+from redflag.decide import DEFAULT_ROUTE, check_line
 from redflag.model import DEFAULT_EFFORT, TOPICS, Effort
 
 PREFIX = "REDFLAG_"
@@ -41,7 +43,8 @@ class ConfigError(ValueError):
 class Settings:
     model: str = "auto"
     effort: Effort = DEFAULT_EFFORT
-    line: int = DEFAULT_LINE
+    # None: each scorer's own default line.
+    line: int | None = None
     shadow: bool = True
     database: str = DEFAULT_DATABASE
     zendesk_subdomain: str | None = None
@@ -89,9 +92,9 @@ def _bool(name: str, value: str | None, *, default: bool) -> bool:
     raise ConfigError(f"{name} should be true or false, not {value!r}")
 
 
-def _line(value: str | None) -> int:
+def _line(value: str | None) -> int | None:
     if value is None:
-        return DEFAULT_LINE
+        return None
     try:
         return check_line(int(value))
     except ValueError as error:

@@ -4,10 +4,12 @@ import pytest
 
 from history import chased, empty
 from redflag.decide import (
-    DEFAULT_LINE,
     ESCALATED_TAG,
+    FACTS_ONLY_LINE,
+    MODEL_LINE,
     Decision,
     decide,
+    default_line,
     merged_tags,
     route_for,
     tags_for,
@@ -35,8 +37,21 @@ def live(effort: int | None, *, line: int = 4, already_escalated: bool = False) 
     )
 
 
-def test_the_default_line_is_a_placeholder_score_from_1_to_5() -> None:
-    assert 1 <= DEFAULT_LINE <= 5
+def test_each_scorer_has_its_own_default_line() -> None:
+    assert 1 <= FACTS_ONLY_LINE <= 5 and 1 <= MODEL_LINE <= 5
+    assert default_line("facts-only") == FACTS_ONLY_LINE
+    assert default_line("claude-haiku-5-5") == MODEL_LINE
+    assert default_line("fake") == MODEL_LINE
+
+
+def test_without_a_line_the_scorers_default_is_used() -> None:
+    facts_only = Assessment(FACTS_ONLY_LINE, "reopened twice", "facts-only")
+    model = Assessment(MODEL_LINE - 1, "reopened once", "claude-haiku-5-5", "score-1-x")
+
+    assert decide(FACTS, facts_only).line == FACTS_ONLY_LINE
+    assert decide(FACTS, facts_only).escalate
+    assert decide(FACTS, model).line == MODEL_LINE
+    assert not decide(FACTS, model).escalate
 
 
 @pytest.mark.parametrize(

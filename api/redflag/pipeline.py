@@ -26,7 +26,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Protocol
 
-from redflag.decide import DEFAULT_LINE, ESCALATED_TAG, Decision, check_line, decide
+from redflag.decide import ESCALATED_TAG, Decision, check_line, decide, default_line
 from redflag.facts import Facts, extract_facts
 from redflag.log import DecisionLog, LoggedDecision
 from redflag.model import Assessment, Scorer
@@ -91,7 +91,7 @@ class Pipeline:
         scorer: Scorer,
         log: DecisionLog,
         *,
-        line: int = DEFAULT_LINE,
+        line: int | None = None,
         shadow: bool = True,
         writer: Writer | None = None,
         notifier: Notifier | None = None,
@@ -99,7 +99,8 @@ class Pipeline:
     ) -> None:
         self.scorer = scorer
         self.log = log
-        self.line = check_line(line)
+        # Unset, the scorer's own measured line (or the model's placeholder): see redflag.decide.
+        self.line = check_line(default_line(scorer.name) if line is None else line)
         self.shadow = shadow
         self._writer = writer
         self._notifier = notifier

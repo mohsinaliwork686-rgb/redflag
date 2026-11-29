@@ -12,7 +12,8 @@ def test_the_defaults_are_safe() -> None:
     settings = Settings.from_env({})
 
     assert settings.shadow is True
-    assert (settings.model, settings.effort, settings.line) == ("auto", "medium", 4)
+    # No line: each scorer uses its own default (redflag.decide).
+    assert (settings.model, settings.effort, settings.line) == ("auto", "medium", None)
     assert settings.database == "redflag.db"
     assert not settings.zendesk_configured
     assert settings.zendesk_webhook_secret is None

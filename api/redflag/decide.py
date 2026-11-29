@@ -1,8 +1,15 @@
 """What to do with a score: escalate, leave it, or hand it to a person.
 
-- **Escalate** when the effort score is at or above the line. ``DEFAULT_LINE`` is a placeholder:
-  Sunday's backtest measures the line on the labelled tickets, by the cost rule fixed in the plan
-  (section 4a), and the measured value replaces it.
+- **Escalate** when the effort score is at or above the line. Each scorer has its own default,
+  because a line measured on one scorer's scores says nothing about another's. Both are chosen on
+  the labelled demo tickets by the cost rule fixed in the plan (section 4a), and ``REDFLAG_LINE``
+  overrides both:
+
+  - ``FACTS_ONLY_LINE``, 4, measured by ``eval/backtest.py`` on 29 November: it catches 23 of the
+    27 high-effort tickets with 1 needless escalation (``eval/results/backtest.json``).
+  - ``MODEL_LINE``, 4, **a placeholder, not a measurement**. ``eval/model_run.py`` measures it,
+    but it needs an API key and hasn't run yet; until ``eval/results/model.json`` exists and this
+    is updated from it, the Claude line is a guess.
 - **Needs a human** when there is no score: the scorer couldn't tell, the model call failed, or
   the customer hasn't written at all. Nothing is written to the ticket or posted to Slack; the
   decision is only logged, so a person reads the ticket without redflag's guess in the way.
@@ -21,10 +28,13 @@ from dataclasses import dataclass, replace
 from typing import Literal
 
 from redflag.facts import Facts
-from redflag.model import Assessment
+from redflag.model import FACTS_ONLY, Assessment
 
-# Placeholder until Sunday's backtest measures the line. Not chosen from any scores.
-DEFAULT_LINE = 4
+# Measured: eval/backtest.py, 29 November 2026, eval/results/backtest.json.
+FACTS_ONLY_LINE = 4
+# PLACEHOLDER until eval/model_run.py has run with a key: the same as the facts-only line, not
+# measured on any model scores.
+MODEL_LINE = 4
 DEFAULT_ROUTE = "default"
 
 TAG_PREFIX = "redflag_"
@@ -63,6 +73,11 @@ def check_line(line: int) -> int:
     return line
 
 
+def default_line(scorer: str) -> int:
+    """The line for a scorer, by its name: the facts-only rule's own, or the model line."""
+    return FACTS_ONLY_LINE if scorer == FACTS_ONLY else MODEL_LINE
+
+
 def route_for(topic: str | None, routes: Collection[str]) -> str | None:
     if topic is not None and topic in routes:
         return topic
@@ -73,12 +88,13 @@ def decide(
     facts: Facts,
     assessment: Assessment,
     *,
-    line: int = DEFAULT_LINE,
+    line: int | None = None,
     shadow: bool = True,
     routes: Collection[str] = (),
     already_escalated: bool = False,
 ) -> Decision:
-    check_line(line)
+    """Decide at ``line``, or at the default line for the scorer that made the assessment."""
+    line = check_line(default_line(assessment.scorer) if line is None else line)
     mode: Mode = "shadow" if shadow else "live"
     if facts.customer_messages == 0 and not assessment.needs_human:
         # Whatever a scorer made of it, there is nothing from the customer to judge.

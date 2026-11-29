@@ -14,6 +14,7 @@ import pytest
 
 from conftest import EVAL_DIR
 from history import chased, empty, quiet
+from redflag.decide import FACTS_ONLY_LINE
 from redflag.model import Answer, FakeScorer
 
 sys.path.insert(0, str(EVAL_DIR))
@@ -111,6 +112,12 @@ def test_the_backtest_reproduces_the_committed_results() -> None:
 
     del committed["measured_on"], result["measured_on"]
     assert result == committed
+
+
+def test_the_facts_only_default_line_is_the_measured_one() -> None:
+    committed = json.loads((EVAL_DIR / "results" / "backtest.json").read_text())
+
+    assert committed["chosen"]["line"] == FACTS_ONLY_LINE
 
 
 def test_the_tricky_cases_and_the_tickets_with_no_history_are_reported() -> None:
