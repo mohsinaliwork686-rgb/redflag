@@ -1,0 +1,7 @@
+# Only what the image needs: an allowlist, so local settings and caches never reach the build.
+**
+!api/pyproject.toml
+!api/redflag/**
+!api/docker-entrypoint.sh
+!eval/tickets.jsonl
+**/__pycache__

@@ -1,0 +1,38 @@
+# docker compose up --build     redflag on http://localhost:8020, the review page at /review
+#
+# Demo mode, on by default here, scores the 100 demo tickets in shadow mode into the decision log
+# before the server starts, then prints the review page's address and a made-up token, for this
+# demo only, in the logs. Nothing is posted anywhere.
+#
+# Without ANTHROPIC_API_KEY the facts-only rule scores them, at no cost. With a key in your shell,
+# Claude Haiku 5.5 does, for a few cents (98 calls):
+#   read -s ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY && docker compose up --build
+#
+# The log lives in the redflag-data volume, and a ticket history is decided once, so switching
+# scorer needs a fresh log: docker compose down -v. Another port: REDFLAG_PORT=8030.
+
+services:
+  redflag:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      REDFLAG_DEMO: ${REDFLAG_DEMO:-true}
+      REDFLAG_SHADOW: ${REDFLAG_SHADOW:-true}
+      REDFLAG_REVIEW_TOKEN: ${REDFLAG_REVIEW_TOKEN:-}
+      REDFLAG_PUBLIC_URL: ${REDFLAG_PUBLIC_URL:-http://localhost:${REDFLAG_PORT:-8020}}
+      REDFLAG_LINE: ${REDFLAG_LINE:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # For a real Zendesk and Slack (see the README). Empty values are ignored.
+      REDFLAG_ZENDESK_SUBDOMAIN: ${REDFLAG_ZENDESK_SUBDOMAIN:-}
+      REDFLAG_ZENDESK_EMAIL: ${REDFLAG_ZENDESK_EMAIL:-}
+      REDFLAG_ZENDESK_API_TOKEN: ${REDFLAG_ZENDESK_API_TOKEN:-}
+      REDFLAG_ZENDESK_WEBHOOK_SECRET: ${REDFLAG_ZENDESK_WEBHOOK_SECRET:-}
+      REDFLAG_SLACK_WEBHOOK_URL: ${REDFLAG_SLACK_WEBHOOK_URL:-}
+    ports:
+      - "127.0.0.1:${REDFLAG_PORT:-8020}:8000"
+    volumes:
+      - redflag-data:/data
+
+volumes:
+  redflag-data:
