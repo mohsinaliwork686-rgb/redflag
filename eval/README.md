@@ -93,13 +93,100 @@ One JSON object per line:
 - Times are UTC, which is UK time in November, and agents reply during the shop's opening hours.
   Comment and event ids are unique within a ticket and increase with time.
 
-## How the measurements will use it
+## How the measurements use it
 
 The facts-only scorer and the model both score every ticket. The escalation line is chosen by the
 rule fixed in the plan before any scoring: a missed high-effort ticket costs 3, a needless
 escalation costs 1, and the line is the middle of the widest run of lowest-cost values. Reported
 with it: how many of the 27 high-effort tickets are caught and missed, and how many alerts per 100
-tickets that means. The results will be added below, with the date they were measured.
+tickets that means. The results are below, with the date they were measured.
+
+Three details the plan left open were settled on Sunday 29 November, before the first scoring run,
+and are written into `shared.py`:
+
+- **A tie goes to the lower line**: two equally wide lowest-cost runs, or a run with two middles.
+  The cost can't separate them, and a miss is the costlier mistake.
+- **A labelled ticket handed to a person counts as not escalated.** Nothing is posted for it, so a
+  high-effort one is a miss.
+- **The two tickets with no history** are left out of the cost and reported on their own, handled
+  (handed to a person) or not.
+
+The tricky cases are picked out by id in `shared.py` (`CASES`), from the notes and the descriptions
+above, before the first run.
+
+## Running them
+
+From `api/`, with redflag installed (`pip install -e ".[eval]"`; the extra is only for the chart):
+
+```bash
+python ../eval/backtest.py --chart   # the facts-only scorer; no key, no network
+python ../eval/model_run.py          # Claude: prints a cost estimate and sends nothing
+python ../eval/model_run.py --yes    # Claude, for real: needs ANTHROPIC_API_KEY in the environment
+```
+
+Results go to `results/`. Both scripts score each ticket with redflag's own facts, scorer and
+decision rule, so they measure what the app does. The backtest also takes `--tickets` and
+`--labels`, to measure your own labelled tickets.
+
+`model_run.py` runs Claude Haiku 5.5 at effort medium three times (the consistency check in plan
+4b) and at low once, sends nothing for a ticket with no customer messages, and picks the model's
+line by the same rule on the three medium runs together. Its estimate for the whole run is about
+$0.29, and at most $0.90 if every call used its whole 4,096-token limit; it stops before any call
+that could take the spend past `--max-cost` (default $1.00). `--medium-runs 1 --low-runs 0` runs
+one pass (about $0.07), and `--limit 5` checks a key on five tickets. Tokens and cost come from each
+response's `usage`, adaptive thinking included.
+
+## Results (29 November 2026)
+
+### The facts-only scorer
+
+`backtest.py`, `results/backtest.json`:
+
+| line | high effort caught | missed | needless escalations | alerts per 100 tickets | cost |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 27 of 27 | 0 | 71 of 71 | 98 | 71 |
+| 2 | 25 | 2 | 13 | 38 | 19 |
+| 3 | 23 | 4 | 4 | 27 | 16 |
+| **4** | **23** | **4** | **1** | **24** | **13** |
+| 5 | 22 | 5 | 0 | 22 | 15 |
+
+![The escalation line chart](../docs/images/escalation-line.png)
+
+**Chosen: line 4.** It has the lowest cost on its own (13), so no tie-break was needed. The margin
+is two tickets: line 5 (cost 15) loses the one needless alert but also misses ticket 4171, an
+island delivery stuck at the depot for weeks, scored 4; line 3 (cost 16) adds three needless
+alerts. Both tickets with no history (4196, 4200) are handed to a person.
+
+By topic, at line 4:
+
+| topic | tickets | high effort | caught | needless |
+|---|---:|---:|---:|---:|
+| `account` | 14 | 4 | 3 | 0 |
+| `delivery` | 17 | 5 | 4 | 1 |
+| `orders` | 18 | 4 | 4 | 0 |
+| `repairs` | 18 | 5 | 4 | 0 |
+| `returns` | 17 | 4 | 4 | 0 |
+| `warranty` | 16 | 5 | 4 | 0 |
+
+The tricky cases, at line 4:
+
+| case | right | what happened |
+|---|---:|---|
+| urgent, few messages | 0 of 4 | 4174, 4181 scored 1; 4188, 4194 scored 2. These are all four misses |
+| happy, many messages | 3 of 4 | 4154, 4165, 4183 scored 3; 4166, the surprise birthday bike, scored 4 and is the one needless alert |
+| angry, no real effort | 4 of 4 | 4141, 4175, 4193, 4195 all scored 1 |
+
+Every miss is a ticket whose urgency is in the words ("I've got riders booked from 11am tomorrow",
+"11 patient visits tomorrow"), not in the counts, which is what a facts-only rule can't read and
+what the model is meant to add. The one needless alert is five friendly emails over nine days:
+counting sees five messages and a week, not a delighted customer. At line 3, all four happy
+conversations would alert.
+
+### Claude
+
+Not measured yet. `model_run.py` is written and tested against a scripted client, but it needs a
+paid API key and hasn't been run; until it has, the Claude line in `redflag/decide.py` (4) is a
+placeholder copied from the facts-only line.
 
 ## Where the files come from
 
