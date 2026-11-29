@@ -9,6 +9,10 @@ that show effort instead of guessing them, lets a model read the words for what 
 and escalates the high-effort ones to the right people. The line it escalates at was measured on
 labelled tickets, by a rule fixed before any scoring.
 
+**Result:** on 100 labelled tickets, the facts-only scorer catches 23 of the 27 high-effort ones
+with 1 needless alert, and all 4 it misses are urgent tickets with only one or two messages.
+[How it was measured](#what-the-measurements-found)
+
 FastAPI, SQLite, Claude Haiku 5.5 with structured output, a facts-only rule that needs no key, a
 signed Zendesk webhook, Slack incoming webhooks, and a small server-rendered review page.
 
@@ -155,6 +159,20 @@ copied from the facts-only line, not a measurement. The run scores every ticket 
 effort medium, for the consistency check, and once at low, and reports the same table, the
 model's own line by the same rule, the share of tickets with the same decision in all three runs,
 and the tokens and cost.
+
+## What broke
+
+- **The facts-only scores bunch at the ends.** Of the 98 tickets it scored, 60 got effort 1 and
+  22 got effort 5, and only 16 landed in between. So the line has little to choose from: moving it
+  from 4 to 5 changes two tickets. The backtest still picks 4 by the rule, but the margin is thin,
+  and the table above shows it rather than hiding it.
+- **Counting can't see urgency.** It missed all four urgent tickets with one or two messages: cargo
+  bikes a day late for a delivery business, and £2,400 taken twice from someone who needs it for
+  rent. None of them chased or reopened anything, so every count stayed low. That is the gap the
+  model scorer is there to close, and why its numbers matter more than the baseline's.
+- **More messages isn't more effort.** The one needless alert is a surprise birthday bike planned
+  over five friendly emails. The rule counts customer messages, so a happy, chatty customer looks
+  like one who is chasing. At line 3, all four happy, many-message tickets would have alerted.
 
 ## How it works
 
