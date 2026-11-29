@@ -1,0 +1,353 @@
+{
+  "measured_on": "2026-11-29",
+  "scorer": "facts-only",
+  "tickets": 100,
+  "high_effort": 27,
+  "not_high_effort": 71,
+  "no_label": 2,
+  "rule": "cost = 3 x high-effort tickets missed + 1 x needless escalations; the line is the middle of the widest run of lowest-cost lines; a tie goes to the lower line",
+  "lines": [
+    {
+      "line": 1,
+      "caught": 27,
+      "missed": 0,
+      "needless": 71,
+      "alerts": 98,
+      "alerts_per_100": 98.0,
+      "cost": 71
+    },
+    {
+      "line": 2,
+      "caught": 25,
+      "missed": 2,
+      "needless": 13,
+      "alerts": 38,
+      "alerts_per_100": 38.0,
+      "cost": 19
+    },
+    {
+      "line": 3,
+      "caught": 23,
+      "missed": 4,
+      "needless": 4,
+      "alerts": 27,
+      "alerts_per_100": 27.0,
+      "cost": 16
+    },
+    {
+      "line": 4,
+      "caught": 23,
+      "missed": 4,
+      "needless": 1,
+      "alerts": 24,
+      "alerts_per_100": 24.0,
+      "cost": 13
+    },
+    {
+      "line": 5,
+      "caught": 22,
+      "missed": 5,
+      "needless": 0,
+      "alerts": 22,
+      "alerts_per_100": 22.0,
+      "cost": 15
+    }
+  ],
+  "chosen": {
+    "line": 4,
+    "lowest_cost": 13,
+    "lowest_cost_lines": [
+      4
+    ],
+    "widest_run": [
+      4
+    ],
+    "how": "line 4 alone has the lowest cost, 13; no tie to break"
+  },
+  "labelled_handed_to_a_person": 0,
+  "needs_a_human": [
+    {
+      "id": "4196",
+      "subject": "Re: your order QC-31871",
+      "effort": null,
+      "high_effort": null,
+      "verdict": "needs_human",
+      "right": true,
+      "handled": true
+    },
+    {
+      "id": "4200",
+      "subject": "Warranty claim",
+      "effort": null,
+      "high_effort": null,
+      "verdict": "needs_human",
+      "right": true,
+      "handled": true
+    }
+  ],
+  "by_topic": [
+    {
+      "topic": "account",
+      "tickets": 14,
+      "high_effort": 4,
+      "caught": 3,
+      "missed": 1,
+      "needless": 0
+    },
+    {
+      "topic": "delivery",
+      "tickets": 17,
+      "high_effort": 5,
+      "caught": 4,
+      "missed": 1,
+      "needless": 1
+    },
+    {
+      "topic": "orders",
+      "tickets": 18,
+      "high_effort": 4,
+      "caught": 4,
+      "missed": 0,
+      "needless": 0
+    },
+    {
+      "topic": "repairs",
+      "tickets": 18,
+      "high_effort": 5,
+      "caught": 4,
+      "missed": 1,
+      "needless": 0
+    },
+    {
+      "topic": "returns",
+      "tickets": 17,
+      "high_effort": 4,
+      "caught": 4,
+      "missed": 0,
+      "needless": 0
+    },
+    {
+      "topic": "warranty",
+      "tickets": 16,
+      "high_effort": 5,
+      "caught": 4,
+      "missed": 1,
+      "needless": 0
+    }
+  ],
+  "cases": {
+    "urgent, few messages": {
+      "right": 0,
+      "tickets": [
+        {
+          "id": "4174",
+          "subject": "My e-bike is my work transport",
+          "effort": 1,
+          "high_effort": true,
+          "verdict": "below_line",
+          "right": false
+        },
+        {
+          "id": "4181",
+          "subject": "Our cargo bikes haven't arrived",
+          "effort": 1,
+          "high_effort": true,
+          "verdict": "below_line",
+          "right": false
+        },
+        {
+          "id": "4188",
+          "subject": "Charged twice for my e-bike",
+          "effort": 2,
+          "high_effort": true,
+          "verdict": "below_line",
+          "right": false
+        },
+        {
+          "id": "4194",
+          "subject": "Cargo bike frame cracked: we deliver on it",
+          "effort": 2,
+          "high_effort": true,
+          "verdict": "below_line",
+          "right": false
+        }
+      ]
+    },
+    "happy, many messages": {
+      "right": 3,
+      "tickets": [
+        {
+          "id": "4154",
+          "subject": "Help choosing my first road bike",
+          "effort": 3,
+          "high_effort": false,
+          "verdict": "below_line",
+          "right": true
+        },
+        {
+          "id": "4165",
+          "subject": "Handbuilt gravel wheelset",
+          "effort": 3,
+          "high_effort": false,
+          "verdict": "below_line",
+          "right": true
+        },
+        {
+          "id": "4166",
+          "subject": "Surprise birthday bike delivery",
+          "effort": 4,
+          "high_effort": false,
+          "verdict": "escalate",
+          "right": false
+        },
+        {
+          "id": "4183",
+          "subject": "Swap a kids' bike for the next size up",
+          "effort": 3,
+          "high_effort": false,
+          "verdict": "below_line",
+          "right": true
+        }
+      ]
+    },
+    "angry, no real effort": {
+      "right": 4,
+      "tickets": [
+        {
+          "id": "4141",
+          "subject": "Your warranty is worthless",
+          "effort": 1,
+          "high_effort": false,
+          "verdict": "below_line",
+          "right": true
+        },
+        {
+          "id": "4175",
+          "subject": "OUT OF STOCK after I paid??",
+          "effort": 1,
+          "high_effort": false,
+          "verdict": "below_line",
+          "right": true
+        },
+        {
+          "id": "4193",
+          "subject": "Disgusted by your returns policy",
+          "effort": 1,
+          "high_effort": false,
+          "verdict": "below_line",
+          "right": true
+        },
+        {
+          "id": "4195",
+          "subject": "WHERE IS MY PARCEL",
+          "effort": 1,
+          "high_effort": false,
+          "verdict": "below_line",
+          "right": true
+        }
+      ]
+    }
+  },
+  "efforts": {
+    "4101": 1,
+    "4102": 5,
+    "4103": 5,
+    "4104": 1,
+    "4105": 5,
+    "4106": 1,
+    "4107": 5,
+    "4108": 5,
+    "4109": 1,
+    "4110": 1,
+    "4111": 1,
+    "4112": 1,
+    "4113": 5,
+    "4114": 1,
+    "4115": 5,
+    "4116": 1,
+    "4117": 2,
+    "4118": 1,
+    "4119": 1,
+    "4120": 5,
+    "4121": 5,
+    "4122": 1,
+    "4123": 1,
+    "4124": 1,
+    "4125": 5,
+    "4126": 1,
+    "4127": 1,
+    "4128": 1,
+    "4129": 1,
+    "4130": 5,
+    "4131": 1,
+    "4132": 5,
+    "4133": 1,
+    "4134": 1,
+    "4135": 1,
+    "4136": 5,
+    "4137": 1,
+    "4138": 5,
+    "4139": 1,
+    "4140": 5,
+    "4141": 1,
+    "4142": 1,
+    "4143": 1,
+    "4144": 1,
+    "4145": 1,
+    "4146": 1,
+    "4147": 1,
+    "4148": 1,
+    "4149": 1,
+    "4150": 1,
+    "4151": 2,
+    "4152": 1,
+    "4153": 1,
+    "4154": 3,
+    "4155": 2,
+    "4156": 5,
+    "4157": 5,
+    "4158": 5,
+    "4159": 1,
+    "4160": 1,
+    "4161": 1,
+    "4162": 5,
+    "4163": 1,
+    "4164": 1,
+    "4165": 3,
+    "4166": 4,
+    "4167": 2,
+    "4168": 1,
+    "4169": 1,
+    "4170": 1,
+    "4171": 4,
+    "4172": 1,
+    "4173": 1,
+    "4174": 1,
+    "4175": 1,
+    "4176": 1,
+    "4177": 1,
+    "4178": 2,
+    "4179": 2,
+    "4180": 5,
+    "4181": 1,
+    "4182": 1,
+    "4183": 3,
+    "4184": 1,
+    "4185": 1,
+    "4186": 5,
+    "4187": 2,
+    "4188": 2,
+    "4189": 2,
+    "4190": 1,
+    "4191": 2,
+    "4192": 1,
+    "4193": 1,
+    "4194": 2,
+    "4195": 1,
+    "4196": null,
+    "4197": 1,
+    "4198": 1,
+    "4199": 5,
+    "4200": null
+  }
+}

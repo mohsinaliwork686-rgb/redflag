@@ -1,6 +1,7 @@
 """The labelled set in eval/ holds together: one label per ticket, known values, no labels leaking.
 
-This is the only test that opens labels.jsonl, and it checks the file, not a score.
+It checks the file, not a score. The backtest tests read the labels too, through eval/shared.py;
+nothing in redflag/ opens them.
 """
 
 from __future__ import annotations

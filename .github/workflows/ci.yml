@@ -21,10 +21,11 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install -e ".[dev]"
-      - run: ruff check .
-      - run: ruff format --check .
+      - run: pip install -e ".[dev,eval]"
+      - run: ruff check . ../eval/*.py
+      - run: ruff format --check . ../eval/*.py
       - run: mypy
+      - run: mypy --strict ../eval/*.py
 
   test:
     runs-on: ubuntu-latest

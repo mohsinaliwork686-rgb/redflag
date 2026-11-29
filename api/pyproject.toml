@@ -19,6 +19,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The backtest chart. Nothing else in eval/ needs more than redflag itself.
+eval = ["matplotlib>=3.8"]
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.13"]
 
 [project.scripts]
