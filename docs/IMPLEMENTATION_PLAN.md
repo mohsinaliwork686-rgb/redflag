@@ -79,11 +79,24 @@ people who get the alerts), and the line is the middle of the widest run of lowe
 Reported with it: how many high-effort tickets are caught and missed, and how many alerts per 100
 tickets that means.
 
+*Settled on Sunday 29 November, before the first scoring run:* a tie (two equally wide lowest-cost
+runs, or a run with two middles) goes to the lower line, because a miss is the costlier mistake; a
+labelled ticket the scorer hands to a person counts as not escalated; the two tickets with no
+history are left out of the cost and reported on their own. *Measured the same day:* the
+facts-only scorer's line is **4**, lowest on its own at cost 13, so no tie-break was needed. It
+catches 23 of 27 high-effort tickets with 1 needless escalation, 24 alerts per 100 tickets. Its
+four misses are the four urgent tickets with few messages. Each scorer now has its own default
+line; the model's stays at 4 as a marked placeholder until it is measured.
+
 ### 4b. Consistency is measured too
 
 The same tickets are scored three times by the model. The share that gets the same escalation
 decision every time goes in the README, along with the settings that make it repeatable: a fixed
 model version, structured output, and the prompt version stored with every score.
+
+*(29 November: not measured yet. It needs a paid API key. `eval/model_run.py` is written and
+tested against a scripted client: three passes at medium, one at low, an estimate of about $0.29
+printed first, and no call without `--yes`. The README has a marked place for the numbers.)*
 
 ### 4c. Model
 
@@ -132,6 +145,16 @@ with its topic, urgency and whether it is high effort, before any scoring code r
   Slack message; the decision log.
 - **Sunday:** the backtest and the escalation line; the consistency check; the review page;
   `docker compose up`; the README with the measurements; publish.
+
+*Sunday 29 November, as built:* the backtest (`eval/backtest.py`) and its chart; the model run,
+written and tested but not run; a line per scorer; the subject and the tokens each decision used,
+added to the log with a migration for an older file and the no-rewrite trigger rebuilt to cover
+them; the review page, server-rendered with Jinja2 and plain CSS, off (404) without a token, with
+a bearer header or a sign-in cookie, and a form token on corrections; Slack messages link to it
+when `REDFLAG_PUBLIC_URL` is set; and `docker compose up`, one service that scores the demo tickets
+in shadow mode into a volume before it starts and prints the review address and a made-up token.
+Checked end to end in Docker without a key. With a key it sends the same request the tests check,
+but no paid call was made.
 
 ## 9. Risks
 
